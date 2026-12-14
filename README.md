@@ -5,21 +5,21 @@ AAAI 2027
 
 Lei Yang, Yingchen Tian, Li Wang, Ziying Song, Shaoqing Xu, Haibao Yu, Jiahuan Zhang, Kaicheng Yu, Chen Lv
 
-[Project page](https://yanglei18.github.io/COG4D/) · [Paper and supplement](https://yanglei18.github.io/COG4D/assets/COG4D.pdf) · [Three-minute video](https://yanglei18.github.io/COG4D/#overview) · [4D Explorer](https://yanglei18.github.io/COG4D/?scene=plush&paths=1#explorer)
+[Project page](https://yanglei18.github.io/COG4D-project/) · [Paper and supplement](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf) · [Three-minute video](https://yanglei18.github.io/COG4D-project/#overview) · [4D Explorer](https://yanglei18.github.io/COG4D-project/?scene=plush&paths=1#explorer)
 
 COG4D reconstructs moving objects from a single RGB video. It completes each tracked object once and uses a shared scale across frames. The estimated trajectory helps select which 3D matches to trust when only part of an object is visible.
 
 ## Explore the results
 
-- [Compare the input, observed points and completed meshes](https://yanglei18.github.io/COG4D/?demo=spin&view=spatial#demos) as three objects turn together.
-- [Follow two similar toys](https://yanglei18.github.io/COG4D/?demo=plush#demos) as a robot moves one into a basket.
-- [Inspect the matching decision](https://yanglei18.github.io/COG4D/?fit=27#grounding) when the camera sees only the narrow side of a box.
+- [Compare the input, observed points and completed meshes](https://yanglei18.github.io/COG4D-project/?demo=spin&view=spatial#demos) as three objects turn together.
+- [Follow two similar toys](https://yanglei18.github.io/COG4D-project/?demo=plush#demos) as a robot moves one into a basket.
+- [Inspect the matching decision](https://yanglei18.github.io/COG4D-project/?fit=27#grounding) when the camera sees only the narrow side of a box.
 
 The project page includes selected Pi3X demonstrations with additional pose refinement. The benchmark scores come from the paper's π³ experiments. The examples include an author-provided checkout video, EgoTouch, EgoLoc, Humanoid everyday and Multi-Object sequences.
 
 ## Code
 
-The project website is available on the [gh-pages branch](https://github.com/yanglei18/COG4D/tree/gh-pages). The reconstruction code will be released here.
+This repository is reserved for the COG4D reconstruction code. The [project website](https://github.com/yanglei18/COG4D-project) is maintained separately.
 
 ## Citation
 
