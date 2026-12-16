@@ -1,0 +1,18 @@
+# Original Pi3 shares the SAM4D RGB preprocessing and runtime with Pi3X.
+defaults:
+  - full_real
+  - _self_
+
+pipeline:
+  backends:
+    geometry: pi3
+
+geometry:
+  name: pi3
+  checkpoint_path: ${oc.env:COG4D_PI3_CHECKPOINT,weights/pi3/model.safetensors}
+  checkpoint_sha256: 33580e4702ac671558aedeab1148fd08118f7ce45bdbeb99f3e3cf340062875d
+  dtype: bfloat16
+  options:
+    head_batch_size: 0
+    chunk_size: 0
+    use_multimodal: false

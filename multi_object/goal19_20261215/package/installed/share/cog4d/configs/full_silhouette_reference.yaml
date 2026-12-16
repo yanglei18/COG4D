@@ -1,0 +1,7 @@
+# Experimental. Only re-rank references that passed the original support gates.
+defaults:
+  - full_reference_recovery
+  - _self_
+
+pipeline:
+  reference_policy: cog4d_silhouette

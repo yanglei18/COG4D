@@ -1,0 +1,10 @@
+protocol_id: aaai_v2x_oa20_sg40_v2
+oa_threshold_m: 0.20
+sg_threshold_m: 0.40
+surface_sample_count: 10000
+alignment_sample_count: 4096
+alignment_max_iterations: 50
+alignment_tolerance: 1.0e-7
+alignment_trim_fraction: 0.9
+nn_chunk_size: 1024
+random_seed: 0

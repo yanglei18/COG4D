@@ -1,0 +1,8 @@
+# Keep the strict reference and environment. Only weak observations with
+# sufficient owned, finite 3D support can request additional MASt3R matches.
+defaults:
+  - full_paper_real
+  - _self_
+
+pipeline:
+  matching_fallback_confidence: 0.3

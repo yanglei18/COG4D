@@ -1,0 +1,8 @@
+# Preserve successful candidates. Retry unmatched frames once with the owned
+# RGB silhouette and depth-coherent 3D support in both partial clouds.
+defaults:
+  - full_support_recovery
+  - _self_
+
+pipeline:
+  coherent_depth_retry: true

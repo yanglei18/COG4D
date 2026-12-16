@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "text",
+    "text": "box",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "box"
+  }
+]

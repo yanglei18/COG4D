@@ -1,0 +1,301 @@
+[
+  {
+    "slot": 0,
+    "scene": "ball",
+    "uid": "track_9ba69066a7d2b7054feb",
+    "history": "goal14_20261215/transfer_full/ball_track_9ba69066a7d2b7054feb.ply",
+    "anchor": "goal19_20261215/rebuild/m0a/objects/track_9ba69066a7d2b7054feb/canonical.ply",
+    "matched": "goal41_20261216/match/m0a/objects/track_9ba69066a7d2b7054feb/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch2/00.json",
+      "baseline_42": "goal14_20261215/completion/batch2/02.json",
+      "proposal_0": "goal14_20261215/completion/batch2/01.json",
+      "proposal_42": "goal14_20261215/completion/batch2/03.json"
+    },
+    "skip": [
+      8,
+      15,
+      17
+    ]
+  },
+  {
+    "slot": 1,
+    "scene": "box_spin",
+    "uid": "track_d22b1d59f6f7d009890a",
+    "history": "goal35_20261216/shape/history_box_spin_track_d22b1d59f6f7d009890a.ply",
+    "anchor": "goal35_20261216/shape/bridge_box_spin_track_d22b1d59f6f7d009890a.ply",
+    "matched": "goal41_20261216/match/m1a/objects/track_d22b1d59f6f7d009890a/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch3/00.json",
+      "baseline_42": "goal14_20261215/completion/batch3/02.json",
+      "proposal_0": "goal14_20261215/completion/batch3/01.json",
+      "proposal_42": "goal14_20261215/completion/batch3/03.json"
+    },
+    "skip": [
+      77,
+      78,
+      91
+    ]
+  },
+  {
+    "slot": 2,
+    "scene": "multi_obj_ball",
+    "uid": "track_00476966743aab86acf4",
+    "history": "goal35_20261216/shape/history_multi_obj_ball_track_00476966743aab86acf4.ply",
+    "anchor": "goal35_20261216/shape/bridge_multi_obj_ball_track_00476966743aab86acf4.ply",
+    "matched": "goal41_20261216/match/m2a/objects/track_00476966743aab86acf4/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch4/00.json",
+      "baseline_42": "goal14_20261215/completion/batch4/02.json",
+      "proposal_0": "goal14_20261215/completion/batch4/01.json",
+      "proposal_42": "goal14_20261215/completion/batch4/03.json"
+    },
+    "skip": [
+      24,
+      28
+    ]
+  },
+  {
+    "slot": 3,
+    "scene": "multi_obj_ball",
+    "uid": "track_311e0bd7cc979e730284",
+    "history": "goal10_20261215/fusion/field/multi_obj_ball_track_311e0bd7cc979e730284.ply",
+    "anchor": "goal19_20261215/rebuild/m3a/objects/track_311e0bd7cc979e730284/canonical.ply",
+    "matched": "goal41_20261216/match/m3a/objects/track_311e0bd7cc979e730284/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch5/00.json",
+      "baseline_42": "goal14_20261215/completion/batch5/02.json",
+      "proposal_0": "goal14_20261215/completion/batch5/01.json",
+      "proposal_42": "goal14_20261215/completion/batch5/03.json"
+    },
+    "skip": [
+      46,
+      83,
+      89
+    ]
+  },
+  {
+    "slot": 4,
+    "scene": "multi_obj_ball",
+    "uid": "track_39ce404be965f1768a2e",
+    "history": "goal10_20261215/base/final/multi_obj_ball/track_39ce404be965f1768a2e/canonical.ply",
+    "anchor": "goal19_20261215/rebuild/../../goal17_20261215/rebuild/m4a/objects/track_39ce404be965f1768a2e/canonical.ply",
+    "matched": "goal41_20261216/match/m4a/objects/track_39ce404be965f1768a2e/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch6/00.json",
+      "baseline_42": "goal14_20261215/completion/batch6/02.json",
+      "proposal_0": "goal14_20261215/completion/batch6/01.json",
+      "proposal_42": "goal14_20261215/completion/batch6/03.json"
+    },
+    "skip": [
+      86,
+      87
+    ]
+  },
+  {
+    "slot": 5,
+    "scene": "multi_obj_ball",
+    "uid": "track_684084c13d404c2c4509",
+    "history": "goal10_20261215/fusion/field/multi_obj_ball_track_684084c13d404c2c4509.ply",
+    "anchor": "goal19_20261215/rebuild/m5a/objects/track_684084c13d404c2c4509/canonical.ply",
+    "matched": "goal41_20261216/match/m5a/objects/track_684084c13d404c2c4509/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch7/00.json",
+      "baseline_42": "goal14_20261215/completion/batch7/02.json",
+      "proposal_0": "goal14_20261215/completion/batch7/01.json",
+      "proposal_42": "goal14_20261215/completion/batch7/03.json"
+    },
+    "skip": [
+      0,
+      72,
+      89
+    ]
+  },
+  {
+    "slot": 6,
+    "scene": "multi_obj_ball",
+    "uid": "track_d22b1d59f6f7d009890a",
+    "history": "goal10_20261215/fusion/field/multi_obj_ball_track_d22b1d59f6f7d009890a.ply",
+    "anchor": "goal19_20261215/rebuild/m6a/objects/track_d22b1d59f6f7d009890a/canonical.ply",
+    "matched": "goal41_20261216/match/m6a/objects/track_d22b1d59f6f7d009890a/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch8/00.json",
+      "baseline_42": "goal14_20261215/completion/batch8/02.json",
+      "proposal_0": "goal14_20261215/completion/batch8/01.json",
+      "proposal_42": "goal14_20261215/completion/batch8/03.json"
+    },
+    "skip": [
+      82,
+      87
+    ]
+  },
+  {
+    "slot": 7,
+    "scene": "multi_obj",
+    "uid": "track_573512b6edb1fc0a9fad",
+    "history": "goal10_20261215/fusion/field/multi_obj_track_573512b6edb1fc0a9fad.ply",
+    "anchor": "goal19_20261215/rebuild/m7a/objects/track_573512b6edb1fc0a9fad/canonical.ply",
+    "matched": "goal41_20261216/match/m7a/objects/track_573512b6edb1fc0a9fad/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch9/00.json",
+      "baseline_42": "goal14_20261215/completion/batch9/02.json",
+      "proposal_0": "goal14_20261215/completion/batch9/01.json",
+      "proposal_42": "goal14_20261215/completion/batch9/03.json"
+    },
+    "skip": [
+      48,
+      53,
+      139
+    ]
+  },
+  {
+    "slot": 8,
+    "scene": "multi_obj",
+    "uid": "track_9ba69066a7d2b7054feb",
+    "history": "goal10_20261215/fusion/field/multi_obj_track_9ba69066a7d2b7054feb.ply",
+    "anchor": "goal19_20261215/rebuild/m8a/objects/track_9ba69066a7d2b7054feb/canonical.ply",
+    "matched": "goal41_20261216/match/m8a/objects/track_9ba69066a7d2b7054feb/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch2/04.json",
+      "baseline_42": "goal14_20261215/completion/batch2/06.json",
+      "proposal_0": "goal14_20261215/completion/batch2/05.json",
+      "proposal_42": "goal14_20261215/completion/batch2/07.json"
+    },
+    "skip": [
+      55,
+      64,
+      74
+    ]
+  },
+  {
+    "slot": 9,
+    "scene": "multi_obj",
+    "uid": "track_c97df880d0eafc548cb6",
+    "history": "goal10_20261215/fusion/field/multi_obj_track_c97df880d0eafc548cb6.ply",
+    "anchor": "goal28_20261215/shape/multi_obj_track_c97df880d0eafc548cb6_independent_front.ply",
+    "matched": "goal41_20261216/match/m9a/objects/track_c97df880d0eafc548cb6/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch3/04.json",
+      "baseline_42": "goal14_20261215/completion/batch3/06.json",
+      "proposal_0": "goal14_20261215/completion/batch3/05.json",
+      "proposal_42": "goal14_20261215/completion/batch3/07.json"
+    },
+    "skip": [
+      1,
+      18
+    ]
+  },
+  {
+    "slot": 10,
+    "scene": "pan",
+    "uid": "track_6c5ba3c114ac43218024",
+    "history": "goal14_20261215/transfer_full/pan_track_6c5ba3c114ac43218024.ply",
+    "anchor": "goal19_20261215/rebuild/m10b/objects/track_6c5ba3c114ac43218024/canonical.ply",
+    "matched": "goal42_20261216/match/m10a/objects/track_6c5ba3c114ac43218024/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch4/04.json",
+      "baseline_42": "goal14_20261215/completion/batch4/06.json",
+      "proposal_0": "goal14_20261215/completion/batch4/05.json",
+      "proposal_42": "goal14_20261215/completion/batch4/07.json"
+    },
+    "skip": [
+      35,
+      45,
+      112
+    ]
+  },
+  {
+    "slot": 11,
+    "scene": "pan",
+    "uid": "track_97ef5fa5609d33a29aaf",
+    "history": "goal14_20261215/transfer_full/pan_track_97ef5fa5609d33a29aaf.ply",
+    "anchor": "goal19_20261215/rebuild/m11b/objects/track_97ef5fa5609d33a29aaf/canonical.ply",
+    "matched": "goal41_20261216/match/m11a/objects/track_97ef5fa5609d33a29aaf/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch5/04.json",
+      "baseline_42": "goal14_20261215/completion/batch5/06.json",
+      "proposal_0": "goal14_20261215/completion/batch5/05.json",
+      "proposal_42": "goal14_20261215/completion/batch5/07.json"
+    },
+    "skip": [
+      31,
+      92,
+      106
+    ]
+  },
+  {
+    "slot": 12,
+    "scene": "pyriamid_spin",
+    "uid": "track_95779886dbec30018bec",
+    "history": "goal14_20261215/transfer_full/pyriamid_spin_track_95779886dbec30018bec.ply",
+    "anchor": "goal19_20261215/rebuild/m12a/objects/track_95779886dbec30018bec/canonical.ply",
+    "matched": "goal41_20261216/match/m12a/objects/track_95779886dbec30018bec/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch6/04.json",
+      "baseline_42": "goal14_20261215/completion/batch6/06.json",
+      "proposal_0": "goal14_20261215/completion/batch6/05.json",
+      "proposal_42": "goal14_20261215/completion/batch6/07.json"
+    },
+    "skip": [
+      4,
+      145,
+      149
+    ]
+  },
+  {
+    "slot": 13,
+    "scene": "pyriamid_spin",
+    "uid": "track_d22b1d59f6f7d009890a",
+    "history": "goal13_20261215/shape/section/pyriamid_spin_track_d22b1d59f6f7d009890a.ply",
+    "anchor": "goal35_20261216/shape/bridge_pyriamid_spin_track_d22b1d59f6f7d009890a.ply",
+    "matched": "goal41_20261216/match/m13a/objects/track_d22b1d59f6f7d009890a/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch7/04.json",
+      "baseline_42": "goal14_20261215/completion/batch7/06.json",
+      "proposal_0": "goal14_20261215/completion/batch7/05.json",
+      "proposal_42": "goal14_20261215/completion/batch7/07.json"
+    },
+    "skip": [
+      4,
+      144,
+      147
+    ]
+  },
+  {
+    "slot": 14,
+    "scene": "spin",
+    "uid": "track_97ef5fa5609d33a29aaf",
+    "history": "goal10_20261215/fusion/field/spin_track_97ef5fa5609d33a29aaf.ply",
+    "anchor": "goal19_20261215/rebuild/m14a/objects/track_97ef5fa5609d33a29aaf/canonical.ply",
+    "matched": "goal41_20261216/match/m14a/objects/track_97ef5fa5609d33a29aaf/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch8/04.json",
+      "baseline_42": "goal14_20261215/completion/batch8/06.json",
+      "proposal_0": "goal14_20261215/completion/batch8/05.json",
+      "proposal_42": "goal14_20261215/completion/batch8/07.json"
+    },
+    "skip": [
+      1,
+      94,
+      104
+    ]
+  },
+  {
+    "slot": 15,
+    "scene": "spin",
+    "uid": "track_f182847e6b9ea35099c1",
+    "history": "goal13_20261215/shape/section/spin_track_f182847e6b9ea35099c1.ply",
+    "anchor": "goal35_20261216/shape/bridge_spin_track_f182847e6b9ea35099c1.ply",
+    "matched": "goal41_20261216/match/m15a/objects/track_f182847e6b9ea35099c1/canonical.ply",
+    "candidates": {
+      "baseline_0": "goal14_20261215/completion/batch9/04.json",
+      "baseline_42": "goal14_20261215/completion/batch9/06.json",
+      "proposal_0": "goal14_20261215/completion/batch9/05.json",
+      "proposal_42": "goal14_20261215/completion/batch9/07.json"
+    },
+    "skip": [
+      38,
+      67
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+# Repeat the same SAM3D input with explicit initialization and inference seeds.
+defaults:
+  - full_stable_reference
+  - _self_
+
+completion:
+  options:
+    reproducible_inference: true

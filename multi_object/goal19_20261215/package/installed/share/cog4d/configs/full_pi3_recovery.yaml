@@ -1,0 +1,20 @@
+# Same RGB tracking and recovery settings as full_silhouette_fallback.
+# Keep the original Pi3 checkpoint, whole-sequence mode and geometry precision.
+defaults:
+  - full_pi3
+  - _self_
+
+pipeline:
+  reference_policy: cog4d_silhouette_fallback
+  matching_fallback_confidence: 0.3
+  coherent_depth_retry: true
+  reference_fallback: true
+completion:
+  options:
+    reproducible_inference: true
+matching:
+  options:
+    observation_batch_size: 24
+grounding:
+  selection_algorithm: direct_completion_balanced_v1
+  max_iterations: 32

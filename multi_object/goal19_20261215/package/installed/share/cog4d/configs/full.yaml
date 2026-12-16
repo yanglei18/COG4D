@@ -1,0 +1,50 @@
+defaults:
+  - pipeline: v1
+  - backends@geometry: pi3x
+  - backends@tracking: sam3
+  - backends@completion: sam3d
+  - backends@matching: mast3r
+  - _self_
+
+rendering:
+  candidate_yaw_degrees: [0.0, -35.0, 35.0]
+  min_visible_points: 64
+  candidate_render_workers: 1
+  observation_render_workers: 1
+  render_chunk_size: 131072
+  max_surface_samples: 0
+  coarse_placement_source: completion_reference
+
+# Compatibility default: retain the previous reference-pose transport path.
+pose_initialization:
+  source: completion_reference_delta_recenter
+  canonical_gauge_verified: false
+  frame_stride: 1
+  stage1_inference_steps: 12
+  failure_policy: skip
+  render_scale_policy: foreground_extent
+  cache_enabled: true
+
+grounding:
+  selection_algorithm: trajectory_conditioned_viterbi_v1
+  max_iterations: 8
+  min_correspondences: 12
+  inlier_threshold: 0.05
+  huber_delta: 0.05
+  scale_min: 0.05
+  scale_max: 20.0
+  temporal_translation_weight: 0.05
+  temporal_rotation_weight: 0.05
+  temporal_translation_delta: 0.05
+  temporal_rotation_delta: 0.05
+  hypothesis_state_weight: 0.25
+  hypothesis_transition_weight: 0.75
+  hypothesis_translation_scale: 0.03
+  hypothesis_rotation_scale: 0.35
+  convergence_tolerance: 1.0e-5
+
+composition:
+  retain_observed_environment: true
+  retain_complete_objects: true
+  materialize_scene_frames: false
+  output_formats: [ply]

@@ -1,0 +1,30 @@
+[
+  {
+    "kind": "text",
+    "text": "box",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "box"
+  },
+  {
+    "kind": "text",
+    "text": "ball",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "ball"
+  },
+  {
+    "kind": "text",
+    "text": "book",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "book"
+  },
+  {
+    "kind": "text",
+    "text": "cup",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "cup"
+  }
+]

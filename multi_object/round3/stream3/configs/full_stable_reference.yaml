@@ -1,0 +1,7 @@
+# Prefer confident mask coverage sustained across three consecutive frames.
+defaults:
+  - full_support_recovery
+  - _self_
+
+pipeline:
+  reference_policy: cog4d_stable

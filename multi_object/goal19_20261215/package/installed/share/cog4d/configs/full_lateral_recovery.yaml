@@ -1,0 +1,7 @@
+# Limit the weak-axis shift to the plane perpendicular to the viewing ray.
+defaults:
+  - full_axis_recovery
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_lateral_v1

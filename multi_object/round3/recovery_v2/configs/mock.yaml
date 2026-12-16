@@ -1,0 +1,12 @@
+defaults:
+  - pipeline: v1
+  - backends@geometry: mock_geometry
+  - backends@tracking: mock_tracking
+  - backends@completion: mock_completion
+  - _self_
+
+pipeline:
+  backends:
+    geometry: mock
+    tracking: mock
+    completion: mock

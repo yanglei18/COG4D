@@ -1,0 +1,23 @@
+[
+  {
+    "kind": "text",
+    "text": "ball",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "ball"
+  },
+  {
+    "kind": "text",
+    "text": "box",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "box"
+  },
+  {
+    "kind": "text",
+    "text": "bottle",
+    "threshold": 0.1,
+    "seed_frame_id": "00000",
+    "track_token": "bottle"
+  }
+]
