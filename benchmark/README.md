@@ -1,5 +1,18 @@
 # Multi-Object G49-A
 
+## Repeatability on reference A
+
+Each run started from the same 991 camera-1 RGB frames and used the same seed. We evaluated 15 tracks and 1,939 object-frames per run. The table reports F-scores as fractions.
+
+| Run | Full-surface OA @ 1 cm | Visibility-filtered OA @ 1 cm | SG @ 3 cm |
+| --- | ---: | ---: | ---: |
+| 1 | 0.82074 | 0.89804 | 0.90415 |
+| 2 | 0.82078 | 0.89807 | 0.90336 |
+| Mean | **0.82076** | **0.89805** | **0.90376** |
+| Sample SD | 0.00003 | 0.00002 | 0.00056 |
+
+We rebuilt reference A for development. It differs from the reference used in the paper. The first OA column uses the original full-surface scoring method. The second uses a stronger alignment and filters surface samples by visibility. Both columns use the same predictions and share a single SG evaluation. Use this table to compare runs on A. The [paper's results](https://yanglei18.github.io/COG4D-project/#results) use a different reference.
+
 ## Recompute the published statistics
 
 Run from the repository root with Python 3.9 or later. The report uses only

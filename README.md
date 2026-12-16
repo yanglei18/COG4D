@@ -1,52 +1,108 @@
-# COG4D
+<h1 align="center"><img src="assets/readme/mark.svg" width="34" alt=""> COG4D</h1>
 
-**Beyond Observed Surfaces: Grounding Complete Object Geometry in 4D Scene Reconstruction**  
-AAAI 2027
+<p align="center">
+  <strong>Beyond Observed Surfaces</strong><br>
+  Grounding Complete Object Geometry in 4D Scene Reconstruction<br>
+  <strong>AAAI 2027</strong>
+</p>
 
-Lei Yang, Yingchen Tian, Li Wang, Ziying Song, Shaoqing Xu, Haibao Yu, Jiahuan Zhang, Kaicheng Yu, Chen Lv
+<p align="center">
+  Lei&nbsp;Yang<sup>1</sup> &nbsp; Yingchen&nbsp;Tian<sup>2</sup> &nbsp; Li&nbsp;Wang<sup>3</sup> &nbsp; Ziying&nbsp;Song<sup>1</sup> &nbsp; Shaoqing&nbsp;Xu<sup>4</sup><br>
+  Haibao&nbsp;Yu<sup>5</sup> &nbsp; Jiahuan&nbsp;Zhang<sup>6</sup> &nbsp; Kaicheng&nbsp;Yu<sup>6,*</sup>&nbsp;&nbsp;&nbsp;Chen&nbsp;Lv<sup>1,*</sup>
+</p>
 
-[Project page](https://yanglei18.github.io/COG4D-project/) · [Paper and supplement](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf) · [Three-minute video](https://yanglei18.github.io/COG4D-project/#overview) · [4D Explorer](https://yanglei18.github.io/COG4D-project/?scene=plush&paths=1#explorer)
+<p align="center">
+  <sub>¹ Nanyang Technological University &nbsp; ² Huazhong University of Science and Technology</sub><br>
+  <sub>³ Beijing Institute of Technology &nbsp; ⁴ Xiaomi Corporation</sub><br>
+  <sub>⁵ The University of Hong Kong &nbsp; ⁶ Westlake University</sub><br>
+  <sub>* Corresponding authors</sub>
+</p>
 
-COG4D reconstructs moving objects from a single RGB video. It completes each tracked object once and uses a shared scale across frames. The estimated trajectory helps select which 3D matches to trust when only part of an object is visible.
+<p align="center">
+  <a href="https://yanglei18.github.io/COG4D-project/"><img src="assets/readme/project.svg" alt="Project page"></a>
+  <a href="https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf"><img src="assets/readme/paper.svg" alt="Paper and supplementary material"></a>
+  <a href="https://yanglei18.github.io/COG4D-project/#overview"><img src="assets/readme/video.svg" alt="Watch the three-minute overview"></a>
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=spin&amp;paths=1#explorer"><img src="assets/readme/explorer.svg" alt="Open the interactive 4D Explorer"></a>
+</p>
 
-## Explore the results
+**COG4D reconstructs moving objects from a single RGB video.** It estimates a complete 3D shape for each tracked object, then places that shape back into the scene as the object moves.
 
-- [Compare the input, observed points and completed meshes](https://yanglei18.github.io/COG4D-project/?demo=spin&view=spatial#demos) as three objects turn together.
-- [Follow two similar toys](https://yanglei18.github.io/COG4D-project/?demo=plush#demos) as a robot moves one into a basket.
-- [Inspect the matching decision](https://yanglei18.github.io/COG4D-project/?fit=27#grounding) when the camera sees only the narrow side of a box.
+<a href="https://yanglei18.github.io/COG4D-project/?demo=spin&amp;view=spatial#demos"><img src="assets/readme/turntable.webp" width="100%" alt="A can, a box and a ball rotate together. The three synchronized views show the RGB input, visible 3D points and completed objects."></a>
 
-The [project website](https://github.com/yanglei18/COG4D-project) includes selected Pi3X demonstrations with additional pose refinement. The paper reports the π³ experiments.
+<p align="center">
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=spin#explorer"><strong>Rotate this scene in 4D</strong></a> &nbsp;·&nbsp;
+  <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="benchmark/README.md">Evaluation</a> &nbsp;·&nbsp;
+  <a href="#citation">Citation</a>
+</p>
 
-## Multi-Object release
+## Explore the reconstructions
 
-This release covers the seven Multi-Object sequences. It includes the [G49-A reconstruction pipeline](multi_object/README.md), [evaluation code](benchmark/evaluate.py) and object-frame measurements from two complete RGB runs. G49-A keeps the prompts, reference frames and track-specific recovery settings used on these sequences. We have not validated this configuration on other datasets.
+Each clip pairs the input video on the left with the reconstruction on the right. **Click a clip** to change the viewpoint, step through time or follow an object's trajectory.
 
-**Check the results locally.** With Python 3.9 or later, run the following from this repository. No GPU, model download or dataset is needed to recompute the aggregate scores.
+<p align="center">
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=push&amp;paths=1#explorer"><img src="assets/readme/push.webp" width="49%" alt="Tabletop push. A gripper pushes a box across a book as the ball rolls away."></a>
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=plush&amp;paths=1#explorer"><img src="assets/readme/plush.webp" width="49%" alt="Toy pickup. The robot moves one of two similar toys into a basket."></a><br>
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=shuttle#explorer"><img src="assets/readme/shuttle.webp" width="49%" alt="Shuttlecock. The shape emerges from the tube as the hand lifts it."></a>
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=crossing&amp;paths=1#explorer"><img src="assets/readme/crossing.webp" width="49%" alt="City traffic. A silver sedan pulls ahead of a dark SUV."></a>
+</p>
 
-```sh
+[Browse all demos](https://yanglei18.github.io/COG4D-project/#demos) · [Watch the narrated overview](https://yanglei18.github.io/COG4D-project/#overview)
+
+## How it works
+
+When a box turns edge-on, the camera sees only a narrow strip. Several poses may explain that strip. COG4D uses the **same shape and scale across the track**, so clearer views help decide which matches to trust in a partially occluded frame.
+
+[![COG4D pipeline from the paper. Scene decomposition and object completion feed the correspondence and trajectory solver.](assets/readme/framework.png)](https://yanglei18.github.io/COG4D-project/#method)
+
+1. **Separate objects from the scene.** SAM 3 tracks object masks. Scene pointmaps give the visible pixels a 3D position.
+2. **Complete each object.** SAM 3D uses a [reference frame](multi_object/round3/src/cog4d/decomposition/reference_selection.py) to predict a complete shape in the object's own coordinate system.
+3. **Ground the shape over time.** MASt3R matches the observed object to rendered views of its shape. [Render indices and pointmaps](multi_object/round3/src/cog4d/correspondence/lifting.py) turn these matches into 3D point pairs. The [track-level solver](multi_object/round3/src/cog4d/grounding/optimizer.py) alternates between selecting correspondences and refining a shared scale and the pose at each supported frame.
+
+[Compare frame-wise and track-level fits](https://yanglei18.github.io/COG4D-project/#grounding) · [Inspect the candidate matches for frame 28](https://yanglei18.github.io/COG4D-project/?fit=28#grounding)
+
+## Quick start
+
+This repository includes the **Multi-Object** reconstruction pipeline, its seven sequence configurations and two complete sets of measurements. The [project gallery](https://yanglei18.github.io/COG4D-project/#demos) also shows other datasets and selected examples with additional pose refinement.
+
+### Explore the saved runs on CPU
+
+With Python 3.9 or later, you can inspect the two recorded runs without downloading models or data.
+
+```bash
+git clone https://github.com/yanglei18/COG4D.git
+cd COG4D
 python3 benchmark/report.py
 python3 benchmark/report.py --all-groups > multi_object_scores.csv
 ```
 
-### Repeatability on reference A
+The [evaluation guide](benchmark/README.md) explains the per-object and per-sequence results, the rebuilt reference A and the two alignment settings. Scoring new predictions requires separate reference assets.
 
-Each run started from the same 991 camera-1 RGB frames and used the same seed. We evaluated 15 tracks and 1,939 object-frames per run. The table reports F-scores as fractions.
+### Reconstruct Multi-Object from RGB
 
-| Run | Full-surface OA @ 1 cm | Visibility-filtered OA @ 1 cm | SG @ 3 cm |
-| --- | ---: | ---: | ---: |
-| 1 | 0.82074 | 0.89804 | 0.90415 |
-| 2 | 0.82078 | 0.89807 | 0.90336 |
-| Mean | **0.82076** | **0.89805** | **0.90376** |
-| Sample SD | 0.00003 | 0.00002 | 0.00056 |
+Follow the [setup guide](multi_object/README.md#prepare-a-linux-environment-for-inference) to prepare Linux, two NVIDIA GPUs, the two Python environments, model checkpoints and original RGB frames. Mount the repository's `multi_object/` directory at `/opt/cog4d` with write access.
 
-**How to read these numbers.** We rebuilt reference A for development. It differs from the reference used in the paper. The first OA column uses the original full-surface scoring method. The second uses a stronger alignment and filters surface samples by visibility. Both columns use the same predictions and share a single SG evaluation. These two runs measure repeatability on A and cannot establish reproduction of the paper's OA or SG scores.
+```bash
+cd /opt/cog4d
+/opt/sam3d/bin/python build_renderer.py
+bash predict.sh r1
+```
 
-### Run the pipeline
+The [launcher](multi_object/predict.sh) checks the inputs and runs all seven sequences. The output manifest is `goal50_20261216/r1/fixed_R.json`. Keep it with the meshes and depth files in the same trial directory.
 
-- [Reconstruction from RGB](multi_object/README.md) describes the required models, external backend checkouts, data layout and single-trial command.
-- [Evaluation and score records](benchmark/README.md) describes the separate reference assets needed to score new geometry. The repository includes the two sets of measurements. It omits the dataset, reference clouds, model weights and external model implementations.
+<details>
+<summary><strong>Implementation details and scope</strong></summary>
 
-The two runs used our original Linux environment. We checked the published path and device adaptations on CPU. We have not repeated GPU inference with this repackaged checkout.
+The paper uses π³ pointmaps. The released G49-A configuration combines Pi3X, π³ and MoGe estimates and retains the prompts, reference frames and recovery settings used for Multi-Object. See the [stage map](multi_object/README.md#where-to-start) and [execution order](multi_object/goal50_20261216/run_after.sh).
+
+The two recorded runs used the original Linux environment. We verified the packaged code and manifests on CPU. End-to-end GPU inference with the repackaged paths and device indices remains untested.
+
+</details>
+
+## Acknowledgments
+
+COG4D builds on SAM4D, π³, Pi3X, MoGe, SAM 3, SAM 3D Objects and MASt3R. We thank their authors and the dataset creators. The [setup guide](multi_object/README.md) lists the external backends and model files.
 
 ## Citation
 
