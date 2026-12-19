@@ -1,0 +1,228 @@
+{
+  "protocol": {
+    "oa_threshold_m": 0.01,
+    "sg_threshold_m": 0.03,
+    "surface_sample_count": 10000,
+    "alignment_sample_count": 4096,
+    "alignment_max_iterations": 50,
+    "alignment_tolerance": 1e-07,
+    "alignment_trim_fraction": 0.9,
+    "nn_chunk_size": 1024,
+    "random_seed": 0,
+    "protocol_id": "aaai_mo_rh_oa1_sg3_v2"
+  },
+  "reference": "653352a519bb04aa181a90aad78f93be12a8a92d34df5b649b2a576dd8a574ea",
+  "script": "564bfb84d4302a3c2b5959d29e26d9157a666700dd0f01cb543c86ee8eb67ce4",
+  "frozen": "733094564154edd967e2814b4468b0b7320ce30fa2a1b4a0687127d3d8bccf6c",
+  "runs": [
+    {
+      "run": "r1",
+      "scores_sha256": "1eac54d379588af45c7af2925ccfd1eefbea6628314fc55ace27d59e41fed4b7",
+      "source": "905fc15d11fff25dd9e8bee6d3f4ce1f2c06025f66823e2d67347c49f5d3a2e4",
+      "alignment": "384e335000a02965be24f9be56a9e55ea5739f3eb226ee410bbebf103d44ef77",
+      "n": 1939,
+      "failed": 0,
+      "original_OA": 0.8216261289250332,
+      "diagnostic_OA": 0.8977280236009503,
+      "SG": 0.9033895670361254,
+      "sequences": {
+        "ball": {
+          "n": 151,
+          "failed": 0,
+          "original_OA": 0.8560640250850039,
+          "diagnostic_OA": 0.8881438666279543,
+          "SG": 0.9695696088234361
+        },
+        "box_spin": {
+          "n": 151,
+          "failed": 0,
+          "original_OA": 0.9166897149722708,
+          "diagnostic_OA": 0.9592343296225276,
+          "SG": 0.9641292040184204
+        },
+        "multi_obj": {
+          "n": 359,
+          "failed": 0,
+          "original_OA": 0.795689536940908,
+          "diagnostic_OA": 0.9075940288562622,
+          "SG": 0.8821904442898463
+        },
+        "multi_obj_ball": {
+          "n": 360,
+          "failed": 0,
+          "original_OA": 0.8509712167726813,
+          "diagnostic_OA": 0.8923475962018026,
+          "SG": 0.9529587143796171
+        },
+        "pan": {
+          "n": 302,
+          "failed": 0,
+          "original_OA": 0.672286110617121,
+          "diagnostic_OA": 0.7964537896525918,
+          "SG": 0.7450364282369821
+        },
+        "pyriamid_spin": {
+          "n": 300,
+          "failed": 0,
+          "original_OA": 0.8036393429947346,
+          "diagnostic_OA": 0.8807572293689534,
+          "SG": 0.9342918389470818
+        },
+        "spin": {
+          "n": 316,
+          "failed": 0,
+          "original_OA": 0.8560429550925125,
+          "diagnostic_OA": 0.9595653248765599,
+          "SG": 0.8755507305574937
+        }
+      }
+    }
+  ],
+  "mean": {
+    "original_OA": 0.8216261289250332,
+    "diagnostic_OA": 0.8977280236009503,
+    "SG": 0.9033895670361254
+  },
+  "sample_sd": null,
+  "historical": {
+    "script": "867fe8446c63932f64e4a5cc0951555efb16c8244c645e3faf915d28a0b95a25",
+    "frozen": "507d53e7cf1e687ad15c8a46b1bde3cae4bb6ce01a0158b7888e0d53256dbdcf",
+    "runs": [
+      {
+        "run": "r1",
+        "scores_sha256": "d785d79f1be84da960056a20f868b8ac94a86f2ada90634a386d6053c88d43a6",
+        "n": 1939,
+        "failed": 0,
+        "original_OA": 0.8207364904694188,
+        "diagnostic_OA": 0.898036723636989,
+        "SG": 0.9041533787041732,
+        "sequences": {
+          "ball": {
+            "n": 151,
+            "failed": 0,
+            "original_OA": 0.8560640250850039,
+            "diagnostic_OA": 0.8881438666279543,
+            "SG": 0.9695696088234361
+          },
+          "box_spin": {
+            "n": 151,
+            "failed": 0,
+            "original_OA": 0.9166897149722708,
+            "diagnostic_OA": 0.9592343296225276,
+            "SG": 0.9641292040184204
+          },
+          "multi_obj": {
+            "n": 359,
+            "failed": 0,
+            "original_OA": 0.795689536940908,
+            "diagnostic_OA": 0.9075940288562622,
+            "SG": 0.8821904442898463
+          },
+          "multi_obj_ball": {
+            "n": 360,
+            "failed": 0,
+            "original_OA": 0.8508938210167365,
+            "diagnostic_OA": 0.8922988835147132,
+            "SG": 0.9528340057403362
+          },
+          "pan": {
+            "n": 302,
+            "failed": 0,
+            "original_OA": 0.672304243748477,
+            "diagnostic_OA": 0.7965252603508537,
+            "SG": 0.7546936427059356
+          },
+          "pyriamid_spin": {
+            "n": 300,
+            "failed": 0,
+            "original_OA": 0.8031932585986516,
+            "diagnostic_OA": 0.8811413507428782,
+            "SG": 0.9335126864030472
+          },
+          "spin": {
+            "n": 316,
+            "failed": 0,
+            "original_OA": 0.8503208329238836,
+            "diagnostic_OA": 0.9613193457437345,
+            "SG": 0.8721440589481912
+          }
+        }
+      },
+      {
+        "run": "r2",
+        "scores_sha256": "fd3c055ddef3778bac642fe2a7e5c441e7847c48d1f20fd99e19c5af3e0d43ea",
+        "n": 1939,
+        "failed": 0,
+        "original_OA": 0.8207849824640538,
+        "diagnostic_OA": 0.8980668696337277,
+        "SG": 0.9033638191608644,
+        "sequences": {
+          "ball": {
+            "n": 151,
+            "failed": 0,
+            "original_OA": 0.8560640250850039,
+            "diagnostic_OA": 0.8881438666279543,
+            "SG": 0.9695696088234361
+          },
+          "box_spin": {
+            "n": 151,
+            "failed": 0,
+            "original_OA": 0.9166897149722708,
+            "diagnostic_OA": 0.9592343296225276,
+            "SG": 0.9641292040184204
+          },
+          "multi_obj": {
+            "n": 359,
+            "failed": 0,
+            "original_OA": 0.795689536940908,
+            "diagnostic_OA": 0.9075940288562622,
+            "SG": 0.8821904442898463
+          },
+          "multi_obj_ball": {
+            "n": 360,
+            "failed": 0,
+            "original_OA": 0.8510082439649784,
+            "diagnostic_OA": 0.892483490604152,
+            "SG": 0.9558813456113887
+          },
+          "pan": {
+            "n": 302,
+            "failed": 0,
+            "original_OA": 0.672286110617121,
+            "diagnostic_OA": 0.7964537896525918,
+            "SG": 0.7450364282369821
+          },
+          "pyriamid_spin": {
+            "n": 300,
+            "failed": 0,
+            "original_OA": 0.8031881690062128,
+            "diagnostic_OA": 0.8810920397315105,
+            "SG": 0.9335126864030472
+          },
+          "spin": {
+            "n": 316,
+            "failed": 0,
+            "original_OA": 0.8505690766618821,
+            "diagnostic_OA": 0.9614665423410957,
+            "SG": 0.87322701674293
+          }
+        }
+      }
+    ],
+    "mean": {
+      "original_OA": 0.8207607364667363,
+      "diagnostic_OA": 0.8980517966353584,
+      "SG": 0.9037585989325188
+    },
+    "sample_sd": {
+      "original_OA": 3.4289018239727006e-05,
+      "diagnostic_OA": 2.131643871954324e-05,
+      "SG": 0.0005583029072242326
+    }
+  },
+  "delta_from_historical_mean": {
+    "original_OA": 0.0008653924582968653,
+    "diagnostic_OA": -0.00032377303440811467,
+    "SG": -0.0003690318963933681
+  }
+}

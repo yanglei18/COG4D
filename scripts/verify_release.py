@@ -43,21 +43,18 @@ def verify_sources(wheel):
     print(f"Verified {len(files)} frozen package files and the worker archive.")
 
 
-def verify_scores():
-    report = runpy.run_path(str(ROOT / "benchmark/report.py"))
-    summary = json.loads((RESULTS / "summary.json").read_bytes())
+def checked_groups(report, folder):
+    summary = json.loads((folder / "summary.json").read_bytes())
     for key in ("reference", "protocol"):
         require(summary[key] == report["LOCK"][key], f"Unexpected {key}")
     driver = ROOT / "multi_object/goal50_20261216"
     for name, rel in (("frozen", "frozen.json"), ("script", "evaluation/score.py")):
         check_bytes((driver / rel).read_bytes(), summary[name], rel)
-    rows = json.loads((RESULTS / "rows.json").read_bytes())
+    rows = json.loads((folder / "rows.json").read_bytes())
     keys = json.dumps([r[:4] for r in rows], separators=(",", ":")).encode()
     check_bytes(keys, report["KEY_HASH"], "ordered object-frame keys")
     require(len(rows) == 1939 and all(r[4] is False for r in rows), "Unexpected count or failure")
     groups = report["aggregate"](rows)
-    historical = [report["aggregate"](report["load"](run)["rows"]) for run in report["RUNS"]]
-    modes = ["OA", "OA_visible", "SG"]
     labels = ["original_OA", "diagnostic_OA", "SG"]
     run, = summary["runs"]
     for (scene, obj), values in groups.items():
@@ -69,6 +66,14 @@ def verify_scores():
             require(isclose(value, entry[label], abs_tol=1e-12), f"{scene} {label}")
             if scene == "ALL":
                 require(isclose(value, summary["mean"][label], abs_tol=1e-12), label)
+    return groups
+
+
+def verify_scores():
+    report = runpy.run_path(str(ROOT / "benchmark/report.py"))
+    groups = checked_groups(report, RESULTS)
+    historical = [report["aggregate"](report["load"](run)["rows"]) for run in report["RUNS"]]
+    modes = ["OA", "OA_visible", "SG"]
     seen = set()
     with (RESULTS / "comparison.csv").open(newline="") as stream:
         for row in csv.DictReader(stream):
@@ -83,8 +88,17 @@ def verify_scores():
                 require(isclose(float(row[key]), value, abs_tol=1e-12), f"{key} {group}")
     require(len(seen) == 207, "Incomplete comparison table")
     oa, visible, sg = groups["ALL", "ALL"][4::3]
-    print(f"7 sequences, 15 objects, {len(rows)} observations, {len(seen)} comparisons.")
-    print(f"Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
+    print(f"7 sequences, 15 objects, {groups['ALL', 'ALL'][0]} observations, {len(seen)} comparisons.")
+    print(f"Frozen: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
+    folder = RESULTS.parent / "g49-a-public"
+    for name, digest in {
+        "rows.json": "250561fc74caa786756e6f298c51c81623a4d6d5ca4a1f61c0fab3a91cf34e19",
+        "summary.json": "a39663ed02708d425e467b61aa990d8163a8e71b7f9c4a8067b9d2f438c7bd59",
+    }.items():
+        check_bytes((folder / name).read_bytes(), digest, name)
+    public = checked_groups(report, folder)
+    oa, visible, sg = public["ALL", "ALL"][4::3]
+    print(f"Clean install: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
 
 
 if __name__ == "__main__":

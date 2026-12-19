@@ -111,6 +111,7 @@ Each run starts from RGB and covers **7 sequences, 15 objects and 1,939 object-f
 | --- | ---: | ---: | ---: |
 | [Earlier G49-A runs](benchmark/README.md), mean of two | 0.82076 | 0.89805 | 0.90376 |
 | [Frozen eight-GPU run](results/g49-a-8gpu/summary.json), one run | **0.82084** | **0.89825** | **0.90232** |
+| [Clean installation with public Reference A](results/g49-a-public/README.md), one run | 0.82163 | 0.89773 | 0.90339 |
 
 Full-surface OA uses the original object-aligned scoring procedure. Diagnostic OA applies stronger alignment and visibility filtering to the same predictions. SG measures placement in the scene. We average frames within each object, then objects within each sequence, then the seven sequences.
 
