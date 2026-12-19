@@ -64,12 +64,18 @@ When a box slides behind another object, a single visible corner can fit several
 
 ## Multi-Object results
 
-We report two sets of scores in our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf). **OA** measures shape after aligning each object to its reference. **SG** also tests whether the object has the right scale and pose in the scene.
+In our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we compared COG4D with five other methods using the same RGB view for each of the seven Multi-Object sequences.
 
-| Evaluation | Threshold | Accuracy ↑ | Recall ↑ | F-score ↑ |
-| :--- | ---: | ---: | ---: | ---: |
-| Object-aligned (OA) | 1 cm | 0.9420 | 0.8946 | **0.9174** |
-| Scene-grounded (SG) | 3 cm | 0.8911 | 0.8967 | **0.8939** |
+| Method | OA Acc. ↑ | OA Recall ↑ | OA F-score ↑ | SG Acc. ↑ | SG Recall ↑ | SG F-score ↑ |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| π³ foreground | 0.8837 | 0.3707 | 0.5071 | 0.4770 | 0.4940 | 0.4722 |
+| St4RTrack | 0.3585 | 0.6792 | 0.4630 | 0.4584 | 0.5182 | 0.4605 |
+| 4DPM | 0.7195 | **0.9000** | 0.7948 | 0.7917 | 0.7008 | 0.7298 |
+| POMATO | 0.4668 | 0.8071 | 0.5864 | 0.5989 | 0.6335 | 0.5875 |
+| Trace Anything | 0.3773 | 0.6946 | 0.4817 | 0.7815 | 0.6370 | 0.6693 |
+| **COG4D (Ours)** | **0.9420** | 0.8946 | **0.9174** | **0.8911** | **0.8967** | **0.8939** |
+
+**Object-aligned (OA, 1 cm)** measures shape after aligning each object to its reference. **Scene-grounded (SG, 3 cm)** also captures errors in the object's scale and pose within the scene.
 
 ## Quick start
 
