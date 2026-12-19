@@ -33,7 +33,7 @@
   <a href="https://yanglei18.github.io/COG4D-project/?scene=spin#explorer"><strong>Rotate this scene in 4D</strong></a> &nbsp;·&nbsp;
   <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#paper-results">Results</a> &nbsp;·&nbsp;
+  <a href="#multi-object-results">Results</a> &nbsp;·&nbsp;
   <a href="#citation">Citation</a>
 </p>
 
@@ -62,17 +62,14 @@ When a box slides behind another object, a single visible corner can fit several
 
 [Compare frame-wise and track-level fits](https://yanglei18.github.io/COG4D-project/#grounding) · [Inspect the candidate matches for frame 28](https://yanglei18.github.io/COG4D-project/?fit=28#grounding)
 
-## Paper results
+## Multi-Object results
 
-**Object-aligned (OA)** scores measure shape after aligning each object to its reference. **Scene-grounded (SG)** scores also account for the object's scale and pose in the scene.
+We report two sets of scores in our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf). **OA** measures shape after aligning each object to its reference. **SG** also tests whether the object has the right scale and pose in the scene.
 
-| Dataset | OA Acc. | OA Recall | OA F-score | SG Acc. | SG Recall | SG F-score |
-| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Multi-Object | 0.9420 | 0.8946 | **0.9174** | 0.8911 | 0.8967 | **0.8939** |
-| RH20T | 0.8969 | 0.9247 | **0.9095** | 0.9206 | 0.8715 | **0.8954** |
-| V2X-Real | 0.9136 | 0.8539 | **0.8827** | 0.9173 | 0.6998 | **0.7939** |
-
-In the [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we use thresholds of 1 cm (OA) and 3 cm (SG) for Multi-Object and RH20T, and 20 cm (OA) and 40 cm (SG) for V2X-Real.
+| Evaluation | Threshold | Accuracy ↑ | Recall ↑ | F-score ↑ |
+| :--- | ---: | ---: | ---: | ---: |
+| Object-aligned (OA) | 1 cm | 0.9420 | 0.8946 | **0.9174** |
+| Scene-grounded (SG) | 3 cm | 0.8911 | 0.8967 | **0.8939** |
 
 ## Quick start
 
