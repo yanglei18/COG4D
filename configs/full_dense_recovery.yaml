@@ -1,0 +1,9 @@
+# Experimental single-RGB variant. Same completion and candidate cache as
+# full_track_recovery. Stop early on convergence and reject exhausted solves.
+defaults:
+  - full_track_recovery
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_dense_v1
+  max_iterations: 32

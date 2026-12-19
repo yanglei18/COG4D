@@ -1,0 +1,24 @@
+# Fixed camera only. Filter the fused background after estimating scale.
+defaults:
+  - full_neighbor_recovery
+  - _self_
+
+pipeline:
+  fixed_camera_background: true
+  fusion_min_confidence: 0.10
+  background_fusion:
+    name: moge2
+    kind: geometry
+    source_root: ${paths.moge_source_root}
+    source_commit: ${paths.moge_source_commit}
+    checkpoint_path: ${oc.env:COG4D_MOGE_CHECKPOINT,weights/moge2/model.pt}
+    checkpoint_sha256: 280741fd09bc3f403ccff9967784c2a391b52d2c0742ae3efdb21d9f90cc1a01
+    device: cuda:0
+    dtype: float32
+    options:
+      python_executable: ${oc.env:COG4D_MOGE_PYTHON,${paths.pi3x_python}}
+      python_paths:
+        - ${paths.moge_source_root}/MoGe
+      work_root: ${paths.work_root}
+      environment:
+        CUDA_VISIBLE_DEVICES: ${oc.env:COG4D_MOGE_CUDA_VISIBLE_DEVICES,0}

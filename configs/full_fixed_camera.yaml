@@ -1,0 +1,7 @@
+# Only the exported background is changed. Object stages inherit full_paper_real.
+defaults:
+  - full_paper_real
+  - _self_
+
+pipeline:
+  fixed_camera_background: true

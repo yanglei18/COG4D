@@ -1,0 +1,392 @@
+diff --git a/sam3/model/decoder.py b/sam3/model/decoder.py
+index c8b1657..2392c87 100644
+--- a/sam3/model/decoder.py
++++ b/sam3/model/decoder.py
+@@ -277,10 +277,6 @@ class TransformerDecoder(nn.Module):
+ 
+             if resolution is not None and stride is not None:
+                 feat_size = resolution // stride
+-                coords_h, coords_w = self._get_coords(
+-                    feat_size, feat_size, device="cuda"
+-                )
+-                self.compilable_cord_cache = (coords_h, coords_w)
+                 self.compilable_stored_size = (feat_size, feat_size)
+ 
+         self.roi_pooler = (
+diff --git a/sam3/model/sam3_image_processor.py b/sam3/model/sam3_image_processor.py
+index 4d98fbf..7d5df2a 100644
+--- a/sam3/model/sam3_image_processor.py
++++ b/sam3/model/sam3_image_processor.py
+@@ -4,6 +4,7 @@ from typing import Dict, List
+ import numpy as np
+ import PIL
+ import torch
++from torch.nn.attention import sdpa_kernel, SDPBackend
+ 
+ from sam3.model import box_ops
+ 
+@@ -56,7 +57,8 @@ class Sam3Processor:
+ 
+         state["original_height"] = height
+         state["original_width"] = width
+-        state["backbone_out"] = self.model.backbone.forward_image(image)
++        with sdpa_kernel([SDPBackend.MATH, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.FLASH_ATTENTION]):
++            state["backbone_out"] = self.model.backbone.forward_image(image)
+         inst_interactivity_en = self.model.inst_interactive_predictor is not None
+         if inst_interactivity_en and "sam2_backbone_out" in state["backbone_out"]:
+             sam2_backbone_out = state["backbone_out"]["sam2_backbone_out"]
+@@ -93,7 +95,8 @@ class Sam3Processor:
+             for image in images
+         ]
+         images = torch.stack(images, dim=0)
+-        state["backbone_out"] = self.model.backbone.forward_image(images)
++        with sdpa_kernel([SDPBackend.MATH, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.FLASH_ATTENTION]):
++            state["backbone_out"] = self.model.backbone.forward_image(images)
+         inst_interactivity_en = self.model.inst_interactive_predictor is not None
+         if inst_interactivity_en and "sam2_backbone_out" in state["backbone_out"]:
+             sam2_backbone_out = state["backbone_out"]["sam2_backbone_out"]
+@@ -116,7 +119,8 @@ class Sam3Processor:
+         if "backbone_out" not in state:
+             raise ValueError("You must call set_image before set_text_prompt")
+ 
+-        text_outputs = self.model.backbone.forward_text([prompt], device=self.device)
++        with sdpa_kernel([SDPBackend.MATH, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.FLASH_ATTENTION]):
++            text_outputs = self.model.backbone.forward_text([prompt], device=self.device)
+         # will erase the previous text prompt if any
+         state["backbone_out"].update(text_outputs)
+         if "geometric_prompt" not in state:
+@@ -136,9 +140,10 @@ class Sam3Processor:
+ 
+         if "language_features" not in state["backbone_out"]:
+             # Looks like we don't have a text prompt yet. This is allowed, but we need to set the text prompt to "visual" for the model to rely only on the geometric prompt
+-            dummy_text_outputs = self.model.backbone.forward_text(
+-                ["visual"], device=self.device
+-            )
++            with sdpa_kernel([SDPBackend.MATH, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.FLASH_ATTENTION]):
++                dummy_text_outputs = self.model.backbone.forward_text(
++                    ["visual"], device=self.device
++                )
+             state["backbone_out"].update(dummy_text_outputs)
+ 
+         if "geometric_prompt" not in state:
+@@ -181,7 +186,8 @@ class Sam3Processor:
+ 
+     @torch.inference_mode()
+     def _forward_grounding(self, state: Dict):
+-        outputs = self.model.forward_grounding(
++        with sdpa_kernel([SDPBackend.MATH, SDPBackend.EFFICIENT_ATTENTION, SDPBackend.FLASH_ATTENTION]):
++            outputs = self.model.forward_grounding(
+             backbone_out=state["backbone_out"],
+             find_input=self.find_stage,
+             geometric_prompt=state["geometric_prompt"],
+diff --git a/sam3/model/sam3_video_predictor.py b/sam3/model/sam3_video_predictor.py
+index c639e1d..5a0ac6c 100644
+--- a/sam3/model/sam3_video_predictor.py
++++ b/sam3/model/sam3_video_predictor.py
+@@ -8,6 +8,7 @@ import queue
+ import socket
+ import sys
+ import time
++import traceback
+ import uuid
+ from contextlib import closing
+ from typing import List, Optional
+@@ -311,6 +312,7 @@ class Sam3VideoPredictorMultiGPU(Sam3VideoPredictor):
+         self.device = torch.device(f"cuda:{self.gpus_to_use[self.rank]}")
+         torch.cuda.set_device(self.device)
+         self.has_shutdown = False
++        self._next_request_id = 0
+         if self.rank == 0:
+             logger.info("\n\n\n\t*** START loading model on all ranks ***\n\n")
+ 
+@@ -325,6 +327,7 @@ class Sam3VideoPredictorMultiGPU(Sam3VideoPredictor):
+             for rank in range(1, self.world_size):
+                 self.command_queues[rank].put(("start_nccl_process_group", None))
+             self._start_nccl_process_group()
++            self._wait_for_worker_stage("nccl_ready")
+ 
+         if self.rank == 0:
+             logger.info("\n\n\n\t*** DONE loading model on all ranks ***\n\n")
+@@ -342,14 +345,11 @@ class Sam3VideoPredictorMultiGPU(Sam3VideoPredictor):
+         if request["type"] == "start_session" and request.get("session_id") is None:
+             request["session_id"] = str(uuid.uuid4())
+         # dispatch the request to all worker processes
+-        if self.world_size > 1 and self.rank == 0:
+-            for rank in range(1, self.world_size):
+-                self.command_queues[rank].put((request, False))
++        request_id = self._dispatch_request_to_workers(request, is_stream_request=False)
+ 
+         response = super().handle_request(request)
+ 
+-        if self.world_size > 1:
+-            torch.distributed.barrier()  # wait for all ranks to finish
++        self._wait_for_worker_request_completion(request_id, request["type"])
+         return response
+ 
+     @torch.inference_mode()
+@@ -360,15 +360,106 @@ class Sam3VideoPredictorMultiGPU(Sam3VideoPredictor):
+                 "cannot handle request after the predictor has shutdown; please create a new predictor"
+             )
+ 
+-        # dispatch the request to all worker processes
+-        if self.world_size > 1 and self.rank == 0:
+-            for rank in range(1, self.world_size):
+-                self.command_queues[rank].put((request, True))
++        request_id = self._dispatch_request_to_workers(request, is_stream_request=True)
++        completed = False
++        stream_error = None
++        try:
++            yield from super().handle_stream_request(request)
++            completed = True
++        except BaseException as exc:
++            stream_error = exc
++            raise
++        finally:
++            if request_id is not None:
++                if not completed:
++                    message = (
++                        f"stream request {request['type']} was not consumed to completion on rank0; "
++                        "refusing to continue because worker ranks may still be active"
++                    )
++                    if stream_error is not None:
++                        raise RuntimeError(message) from stream_error
++                    raise RuntimeError(message)
++                self._wait_for_worker_request_completion(request_id, request["type"])
++
++    def _dispatch_request_to_workers(self, request, is_stream_request):
++        if self.world_size <= 1 or self.rank != 0:
++            return None
++
++        request_id = int(self._next_request_id)
++        self._next_request_id += 1
++        for rank in range(1, self.world_size):
++            self.command_queues[rank].put((request_id, request, bool(is_stream_request)))
++        return request_id
++
++    def _worker_result_timeout_sec(self):
++        return int(os.getenv("SAM3_WORKER_REQUEST_TIMEOUT_SEC", "7200"))
++
++    def _wait_for_worker_stage(self, expected_tag):
++        if self.world_size <= 1 or self.rank != 0:
++            return
++
++        timeout_sec = self._worker_result_timeout_sec()
++        for rank in range(1, self.world_size):
++            try:
++                msg = self.result_queues[rank].get(timeout=timeout_sec)
++            except queue.Empty as exc:
++                raise RuntimeError(
++                    f"worker rank={rank} did not report {expected_tag} within {timeout_sec}s"
++                ) from exc
++
++            if not isinstance(msg, tuple) or len(msg) < 2 or msg[0] != expected_tag:
++                raise RuntimeError(
++                    f"unexpected worker startup message from rank={rank}: {msg!r}; "
++                    f"expected tag={expected_tag!r}"
++                )
+ 
+-        yield from super().handle_stream_request(request)
++    def _wait_for_worker_request_completion(self, request_id, request_type):
++        if request_id is None or self.world_size <= 1 or self.rank != 0:
++            return
+ 
+-        if self.world_size > 1:
+-            torch.distributed.barrier()  # wait for all ranks to finish
++        timeout_sec = self._worker_result_timeout_sec()
++        for rank in range(1, self.world_size):
++            try:
++                msg = self.result_queues[rank].get(timeout=timeout_sec)
++            except queue.Empty as exc:
++                pid = self.worker_pids.get(rank)
++                pid_state = "missing_pid"
++                if pid is not None:
++                    pid_state = f"pid={pid} alive={psutil.pid_exists(pid)}"
++                raise RuntimeError(
++                    f"worker rank={rank} did not acknowledge request_id={request_id} "
++                    f"type={request_type!r} within {timeout_sec}s ({pid_state})"
++                ) from exc
++
++            if not isinstance(msg, tuple) or len(msg) < 3:
++                raise RuntimeError(
++                    f"unexpected worker completion message from rank={rank}: {msg!r}"
++                )
++
++            tag = msg[0]
++            recv_request_id = msg[1]
++            if tag == "request_done":
++                recv_request_type = msg[2]
++                if recv_request_id != request_id or recv_request_type != request_type:
++                    raise RuntimeError(
++                        f"worker rank={rank} acknowledged mismatched request: "
++                        f"got id={recv_request_id} type={recv_request_type!r}, "
++                        f"expected id={request_id} type={request_type!r}"
++                    )
++                continue
++
++            if tag == "request_error":
++                recv_request_type = msg[2]
++                error_msg = msg[3] if len(msg) > 3 else ""
++                error_tb = msg[4] if len(msg) > 4 else ""
++                raise RuntimeError(
++                    f"worker rank={rank} failed request_id={recv_request_id} type={recv_request_type!r}:\n"
++                    f"{error_msg}\n{error_tb}"
++                )
++
++            raise RuntimeError(
++                f"unexpected worker completion tag from rank={rank}: {msg!r}"
++            )
+ 
+     def _start_worker_processes(self, *model_args, **model_kwargs):
+         """Start worker processes for handling model inference."""
+@@ -475,23 +566,33 @@ class Sam3VideoPredictorMultiGPU(Sam3VideoPredictor):
+         request_type, _ = command_queue.get(timeout=7200)
+         assert request_type == "start_nccl_process_group"
+         predictor._start_nccl_process_group()
++        result_queue.put(("nccl_ready", rank))
+ 
+         # keep listening to commands from the main process
+         while True:
++            request_id = None
++            request = None
+             try:
+-                request, is_stream_request = command_queue.get(timeout=5.0)
++                msg = command_queue.get(timeout=5.0)
++                if not isinstance(msg, tuple) or len(msg) != 3:
++                    raise RuntimeError(f"invalid worker command message: {msg!r}")
++                request_id, request, is_stream_request = msg
+                 if request == "shutdown":
+                     logger.info(f"worker {rank=} shutting down")
+-                    torch.distributed.destroy_process_group()
++                    if torch.distributed.is_initialized():
++                        torch.distributed.destroy_process_group()
+                     result_queue.put(("shutdown", True))  # acknowledge the shutdown
+                     sys.exit(0)
+ 
+-                logger.debug(f"worker {rank=} received request {request['type']=}")
++                logger.debug(
++                    f"worker {rank=} received request_id={request_id} request['type']={request['type']}"
++                )
+                 if is_stream_request:
+                     for _ in predictor.handle_stream_request(request):
+                         pass  # handle stream requests in a generator fashion
+                 else:
+                     predictor.handle_request(request)
++                result_queue.put(("request_done", request_id, request["type"]))
+             except queue.Empty:
+                 # Usually Python's multiprocessing module will shutdown all the daemon worker
+                 # processes when the main process exits gracefully. However, the user may kill
+@@ -504,17 +605,38 @@ class Sam3VideoPredictorMultiGPU(Sam3VideoPredictor):
+                     )
+                     sys.exit(1)
+             except Exception as e:
++                error_tb = traceback.format_exc()
+                 logger.error(f"worker {rank=} exception: {e}", exc_info=True)
++                try:
++                    request_type = request.get("type") if isinstance(request, dict) else None
++                    result_queue.put(
++                        (
++                            "request_error",
++                            request_id,
++                            request_type,
++                            str(e),
++                            error_tb,
++                        )
++                    )
++                finally:
++                    try:
++                        if torch.distributed.is_initialized():
++                            torch.distributed.destroy_process_group()
++                    finally:
++                        raise
+ 
+     def shutdown(self):
+         """Shutdown all worker processes."""
+         if self.rank == 0 and self.world_size > 1:
+             logger.info(f"shutting down {self.world_size - 1} worker processes")
+             for rank in range(1, self.world_size):
+-                self.command_queues[rank].put(("shutdown", False))
+-            torch.distributed.destroy_process_group()
++                self.command_queues[rank].put((None, "shutdown", False))
+             for rank in range(1, self.world_size):
+-                self.result_queues[rank].get()  # wait for the worker to acknowledge
++                msg = self.result_queues[rank].get(timeout=self._worker_result_timeout_sec())
++                if msg != ("shutdown", True):
++                    raise RuntimeError(f"unexpected shutdown ack from rank={rank}: {msg!r}")
++            if torch.distributed.is_initialized():
++                torch.distributed.destroy_process_group()
+             logger.info(f"shut down {self.world_size - 1} worker processes")
+         self.has_shutdown = True
+ 
+diff --git a/sam3/model_builder.py b/sam3/model_builder.py
+index 058bbec..e5bf73e 100644
+--- a/sam3/model_builder.py
++++ b/sam3/model_builder.py
+@@ -5,7 +5,6 @@ from typing import Optional
+ 
+ import torch
+ import torch.nn as nn
+-from huggingface_hub import hf_hub_download
+ from iopath.common.file_io import g_pathmgr
+ from sam3.model.decoder import (
+     TransformerDecoder,
+@@ -547,8 +546,7 @@ def _load_checkpoint(model, checkpoint_path):
+ 
+ def _setup_device_and_mode(model, device, eval_mode):
+     """Setup model device and evaluation mode."""
+-    if device == "cuda":
+-        model = model.cuda()
++    model = model.to(device=device)
+     if eval_mode:
+         model.eval()
+     return model
+@@ -638,12 +636,9 @@ def build_sam3_image_model(
+ 
+ 
+ def download_ckpt_from_hf():
+-    SAM3_MODEL_ID = "facebook/sam3"
+-    SAM3_CKPT_NAME = "sam3.pt"
+-    SAM3_CFG_NAME = "config.json"
+-    _ = hf_hub_download(repo_id=SAM3_MODEL_ID, filename=SAM3_CFG_NAME)
+-    checkpoint_path = hf_hub_download(repo_id=SAM3_MODEL_ID, filename=SAM3_CKPT_NAME)
+-    return checkpoint_path
++    raise FileNotFoundError(
++        "SAM3 checkpoint must be provided as a local file; Hugging Face auto-download is disabled"
++    )
+ 
+ 
+ def build_sam3_video_model(
+diff --git a/sam3/visualization_utils.py b/sam3/visualization_utils.py
+index 090f086..1cbd716 100644
+--- a/sam3/visualization_utils.py
++++ b/sam3/visualization_utils.py
+@@ -212,6 +212,9 @@ def visualize_formatted_frame_output(
+     figsize=(12, 8),
+     title_suffix="",
+     prompt_info=None,
++    save=False,
++    output_dir=".",
++    scenario_name="visualization"
+ ):
+     """Visualize up to three sets of segmentation masks on a video frame.
+ 
+@@ -382,6 +385,20 @@ def visualize_formatted_frame_output(
+         ax.axis("off")
+ 
+     plt.tight_layout()
++    
++    # Save the visualization if requested
++    if save:
++        # Create output directory if it doesn't exist
++        os.makedirs(output_dir, exist_ok=True)
++        
++        # Generate filename
++        filename = f"{scenario_name}_frame_{frame_idx:05d}.png"
++        filepath = os.path.join(output_dir, filename)
++        
++        # Save figure
++        plt.savefig(filepath, bbox_inches='tight', dpi=300)
++        print(f"Visualization saved to {filepath}")
++    
+     plt.show()
+ 
+ 

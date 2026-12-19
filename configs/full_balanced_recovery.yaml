@@ -1,0 +1,8 @@
+# Experimental two-pass sparse solver. Keep the same candidate cache.
+defaults:
+  - full_track_recovery
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_balanced_v1
+  max_iterations: 32

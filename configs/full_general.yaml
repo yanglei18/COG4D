@@ -1,0 +1,11 @@
+# Single-camera reconstruction. Use the same support checks for all tracks.
+defaults:
+  - full_silhouette_dense
+  - _self_
+
+pipeline:
+  min_track_frames: 3
+  min_consecutive_frames: 3
+
+grounding:
+  selection_algorithm: direct_completion_neighbor_centroid_v1

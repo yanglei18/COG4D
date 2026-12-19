@@ -1,0 +1,94 @@
+"""Verify the frozen source, wheel (optional) and published G49-A score records."""
+
+import argparse
+import csv
+import gzip
+import hashlib
+import json
+from math import isclose
+from pathlib import Path
+import runpy
+import zipfile
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results/g49-a-8gpu"
+
+
+def require(ok, message):
+    if not ok:
+        raise SystemExit(message)
+
+
+def check_bytes(data, expected, name):
+    require(hashlib.sha256(data).hexdigest() == expected, f"SHA-256 mismatch: {name}")
+
+
+def verify_sources(wheel):
+    frozen = json.loads((RESULTS / "run.json").read_bytes())
+    for name, expected in frozen["sha256"].items():
+        parent = ROOT / "configs/g49-a" if name == "weights.json" else RESULTS
+        check_bytes((parent / name).read_bytes(), expected, name)
+    files = json.loads((RESULTS / "source.json").read_bytes())["files"]
+    for name, expected in files.items():
+        check_bytes((ROOT / "src" / name).read_bytes(), expected, name)
+    archive = ROOT / "src/cog4d/runtime/g49-a.tar.gz"
+    check_bytes(gzip.decompress(archive.read_bytes()), frozen["profile_manifest"]["archive"], archive)
+    if wheel:
+        with zipfile.ZipFile(wheel) as package:
+            names = {n for n in package.namelist() if n.startswith("cog4d/")}
+            require(names == set(files), "Unexpected package file list")
+            for name, expected in files.items():
+                check_bytes(package.read(name), expected, name)
+    print(f"Verified {len(files)} frozen package files and the worker archive.")
+
+
+def verify_scores():
+    report = runpy.run_path(str(ROOT / "benchmark/report.py"))
+    summary = json.loads((RESULTS / "summary.json").read_bytes())
+    for key in ("reference", "protocol"):
+        require(summary[key] == report["LOCK"][key], f"Unexpected {key}")
+    driver = ROOT / "multi_object/goal50_20261216"
+    for name, rel in (("frozen", "frozen.json"), ("script", "evaluation/score.py")):
+        check_bytes((driver / rel).read_bytes(), summary[name], rel)
+    rows = json.loads((RESULTS / "rows.json").read_bytes())
+    keys = json.dumps([r[:4] for r in rows], separators=(",", ":")).encode()
+    check_bytes(keys, report["KEY_HASH"], "ordered object-frame keys")
+    require(len(rows) == 1939 and all(r[4] is False for r in rows), "Unexpected count or failure")
+    groups = report["aggregate"](rows)
+    historical = [report["aggregate"](report["load"](run)["rows"]) for run in report["RUNS"]]
+    modes = ["OA", "OA_visible", "SG"]
+    labels = ["original_OA", "diagnostic_OA", "SG"]
+    run, = summary["runs"]
+    for (scene, obj), values in groups.items():
+        if obj != "ALL":
+            continue
+        entry = run if scene == "ALL" else run["sequences"][scene]
+        require(values[:2] == (entry["n"], entry["failed"]), scene)
+        for label, value in zip(labels, values[4::3]):
+            require(isclose(value, entry[label], abs_tol=1e-12), f"{scene} {label}")
+            if scene == "ALL":
+                require(isclose(value, summary["mean"][label], abs_tol=1e-12), label)
+    seen = set()
+    with (RESULTS / "comparison.csv").open(newline="") as stream:
+        for row in csv.DictReader(stream):
+            group = row["scene"], row["object"]
+            index = 2 + 3 * modes.index(row["mode"]) + report["FIELDS"].index(row["metric"])
+            require((group, index) not in seen, "Duplicate comparison")
+            seen.add((group, index))
+            a, b = (h[group][index] for h in historical)
+            f = groups[group][index]
+            for key, value in (("r1", a), ("r2", b), ("baseline", (a+b)/2),
+                               ("fresh", f), ("delta", f-(a+b)/2)):
+                require(isclose(float(row[key]), value, abs_tol=1e-12), f"{key} {group}")
+    require(len(seen) == 207, "Incomplete comparison table")
+    oa, visible, sg = groups["ALL", "ALL"][4::3]
+    print(f"7 sequences, 15 objects, {len(rows)} observations, {len(seen)} comparisons.")
+    print(f"Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wheel", type=Path, help="Also compare wheel payload with the measured run")
+    verify_sources(parser.parse_args().wheel)
+    verify_scores()

@@ -64,45 +64,55 @@ When a box turns edge-on, the camera sees only a narrow strip. Several poses may
 
 ## Quick start
 
-This repository includes the **Multi-Object** reconstruction pipeline, its seven sequence configurations and two complete sets of measurements. The [project gallery](https://yanglei18.github.io/COG4D-project/#demos) also shows other datasets and selected examples with additional pose refinement.
-
-### Explore the saved runs on CPU
-
-With Python 3.9 or later, you can inspect the two recorded runs without downloading models or data.
+The [G49-A eight-GPU release](https://github.com/yanglei18/COG4D/tree/g49-a-8gpu-v1) reproduces our **Multi-Object** setup. It includes the RGB reconstruction driver, seven sequence configurations, evaluation code and object-frame scores. Start with the CPU check if you just want to inspect the results.
 
 ```bash
-git clone https://github.com/yanglei18/COG4D.git
+git clone --branch g49-a-8gpu-v1 https://github.com/yanglei18/COG4D.git
 cd COG4D
-python3 benchmark/report.py
-python3 benchmark/report.py --all-groups > multi_object_scores.csv
+python3 scripts/verify_release.py
 ```
 
-The [evaluation guide](benchmark/README.md) explains the per-object and per-sequence results, the rebuilt reference A and the two alignment settings. Scoring new predictions requires separate reference assets.
+The check uses the Python standard library. It validates the frozen package files and recomputes the table below from saved measurements. No GPU, dataset or checkpoint is required.
 
-### Reconstruct Multi-Object from RGB
+### Reconstruct from RGB
 
-Follow the [setup guide](multi_object/README.md#prepare-a-linux-environment-for-inference) to prepare Linux, two NVIDIA GPUs, the two Python environments, model checkpoints and original RGB frames. Mount the repository's `multi_object/` directory at `/opt/cog4d` with write access.
+1. [Install the driver and GPU environments](docs/environment.md). The setup helper checks out the six model repositories, applies the recorded patches and verifies the files. **No local SAM4D project is required.**
+2. [Request model access and download the weights](docs/models.md). The downloader verifies 19 files. Apply separately for SAM 3 and SAM 3D Objects.
+3. [Download Multi-Object](docs/data.md#download-multi-object) and point `SENSOR` at the seven sequence directories. The input is 991 camera 1 RGB frames. For scoring, also [request Reference A](docs/data.md#reference-a) and keep the four depth streams.
+
+With the paths exported in those guides, run from the repository root on Linux.
 
 ```bash
-cd /opt/cog4d
-/opt/sam3d/bin/python build_renderer.py
-bash predict.sh r1
+bash scripts/run_g49_a.sh check   "$WORK/preflight"
+bash scripts/run_g49_a.sh predict "$WORK/predictions"
 ```
 
-The [launcher](multi_object/predict.sh) checks the inputs and runs all seven sequences. The output manifest is `goal50_20261216/r1/fixed_R.json`. Keep it with the meshes and depth files in the same trial directory.
+The final mesh and pose manifest is `$WORK/predictions/multi_object/goal50_20261216/r1/fixed_R.json`. Keep the linked files alongside it. If you already have Reference A, use `evaluate` in place of `predict` for a fresh run with scoring. To [score existing predictions](docs/data.md#reference-a), use the evaluator directly and skip a second inference run.
 
-<details>
-<summary><strong>Implementation details and scope</strong></summary>
+[Full commands and outputs](docs/g49-a.md) · [Model files](docs/models.md#manual-download-map) · [Reference A access](docs/data.md#reference-a) · [License terms](LICENSES.md)
 
-The paper uses π³ pointmaps. The released G49-A configuration combines Pi3X, π³ and MoGe estimates and retains the prompts, reference frames and recovery settings used for Multi-Object. See the [stage map](multi_object/README.md#where-to-start) and [execution order](multi_object/goal50_20261216/run_after.sh).
+## Multi-Object results on Reference A
 
-The two recorded runs used the original Linux environment. We verified the packaged code and manifests on CPU. End-to-end GPU inference with the repackaged paths and device indices remains untested.
+Each run starts from RGB and covers **7 sequences, 15 objects and 1,939 object-frames**. Scores are F-scores on the rebuilt development reference A. The paper used different reference geometry.
 
-</details>
+| Configuration | Full-surface OA @ 1 cm | Diagnostic OA @ 1 cm | SG @ 3 cm |
+| --- | ---: | ---: | ---: |
+| [Earlier G49-A runs](benchmark/README.md), mean of two | 0.82076 | 0.89805 | 0.90376 |
+| [Frozen eight-GPU run](results/g49-a-8gpu/summary.json), one run | **0.82084** | **0.89825** | **0.90232** |
 
-## Acknowledgments
+Full-surface OA uses the original object-aligned scoring procedure. Diagnostic OA applies stronger alignment and visibility filtering to the same predictions. SG measures placement in the scene. We average frames within each object, then objects within each sequence, then the seven sequences.
 
-COG4D builds on SAM4D, π³, Pi3X, MoGe, SAM 3, SAM 3D Objects and MASt3R. We thank their authors and the dataset creators. The [setup guide](multi_object/README.md) lists the external backends and model files.
+On **8 × RTX 3090**, the measured run took **1 h 59 min 29 s** from the first RGB stage to the final predictions, or **7.23 s per RGB frame** averaged over the dataset. This includes pipeline waits and excludes setup and evaluation. It measures offline throughput. See the [timing record](results/g49-a-8gpu/run.json) and [per-sequence and per-object comparison](results/g49-a-8gpu/comparison.csv).
+
+### What is frozen
+
+G49-A uses the Multi-Object prompts, reference-frame choices and recovery policies. It combines Pi3X, π³ and MoGe estimates, keeps MASt3R resident and schedules jobs across eight GPUs. The network processes one pair per forward pass. The [reproduction guide](docs/g49-a.md) explains these choices and the differences from the paper. The [gallery](https://yanglei18.github.io/COG4D-project/#demos) also includes scenes outside this benchmark.
+
+The existing `multi_object/` directory contains the earlier worker scripts. Use the top-level driver above for the standalone release. It stages the pinned worker snapshot and supplies the required adapters automatically.
+
+## License and acknowledgments
+
+We release original COG4D code under [MIT](LICENSE). The [third-party terms](LICENSES.md) cover backend patches and linked dependencies. Some models restrict commercial use. We thank the teams behind 4DPM, π³, Pi3X, MoGe, SAM 3, SAM 3D Objects, DINOv2, MASt3R and DUSt3R.
 
 ## Citation
 

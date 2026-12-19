@@ -1,0 +1,825 @@
+diff --git a/notebook/inference.py b/notebook/inference.py
+index 2fb5553..b7e3917 100644
+--- a/notebook/inference.py
++++ b/notebook/inference.py
+@@ -19,7 +19,10 @@ import subprocess
+ import seaborn as sns
+ from PIL import Image
+ import numpy as np
+-import gradio as gr
++try:
++    import gradio as gr
++except ModuleNotFoundError:
++    gr = None
+ import matplotlib.pyplot as plt
+ from copy import deepcopy
+ from kaolin.visualize import IpyTurntableVisualizer
+@@ -31,7 +34,10 @@ import sam3d_objects  # REMARK(Pierre) : do not remove this import
+ from sam3d_objects.pipeline.inference_pipeline_pointmap import InferencePipelinePointMap
+ from sam3d_objects.model.backbone.tdfy_dit.utils import render_utils
+ 
+-from sam3d_objects.utils.visualization import SceneVisualizer
++try:
++    from sam3d_objects.utils.visualization import SceneVisualizer
++except Exception:
++    SceneVisualizer = None
+ 
+ __all__ = ["Inference"]
+ 
+@@ -253,6 +259,10 @@ def normalized_gaussian(scene_gs, in_place=False, outlier_percentile=None):
+ 
+ 
+ def make_scene(*outputs, in_place=False):
++    if SceneVisualizer is None:
++        raise RuntimeError(
++            "SceneVisualizer is unavailable in this environment; visualization helpers cannot run."
++        )
+     if not in_place:
+         outputs = [deepcopy(output) for output in outputs]
+ 
+diff --git a/sam3d_objects/init.py b/sam3d_objects/init.py
+new file mode 100644
+index 0000000..2319252
+--- /dev/null
++++ b/sam3d_objects/init.py
+@@ -0,0 +1,6 @@
++# Copyright (c) Meta Platforms, Inc. and affiliates.
++#
++# This repository expects `import sam3d_objects.init` to exist (see
++# `sam3d_objects/__init__.py`). Upstream can include additional initialization
++# here, but SAM4D's inference pipeline only needs the module to be importable.
++
+diff --git a/sam3d_objects/model/backbone/dit/embedder/dino.py b/sam3d_objects/model/backbone/dit/embedder/dino.py
+index c489fe7..24dc963 100644
+--- a/sam3d_objects/model/backbone/dit/embedder/dino.py
++++ b/sam3d_objects/model/backbone/dit/embedder/dino.py
+@@ -1,5 +1,7 @@
+ # Copyright (c) Meta Platforms, Inc. and affiliates.
+ import torch
++from pathlib import Path
++import os
+ from typing import Optional, Dict, Any
+ import warnings
+ from torchvision.transforms import Normalize
+@@ -7,6 +9,90 @@ import torch.nn.functional as F
+ from loguru import logger
+ 
+ 
++def _resolve_model_root() -> Path:
++    env_root = os.environ.get("SAM4D_MODEL_ROOT")
++    if env_root:
++        candidate = Path(env_root).expanduser().resolve()
++        if candidate.is_dir():
++            return candidate
++    for parent in Path(__file__).resolve().parents:
++        if (parent / "data" / "models").is_dir():
++            return (parent / "data" / "models").resolve()
++    raise RuntimeError("failed to resolve SAM4D model root for local DINO weights")
++
++
++def _resolve_local_dino_repo() -> Path:
++    model_root = _resolve_model_root()
++    hub_dir = Path(torch.hub.get_dir())
++    candidates = [
++        model_root / "dinov2" / "repo",
++        hub_dir / "facebookresearch_dinov2_main",
++    ]
++    for candidate in candidates:
++        if candidate.exists() and candidate.is_dir():
++            return candidate.resolve()
++    raise FileNotFoundError(
++        f"local DINO repo is required; searched: {[str(x) for x in candidates]}"
++    )
++
++
++def _resolve_local_dino_weights(dino_model: str) -> Path:
++    model_root = _resolve_model_root()
++    hub_dir = Path(torch.hub.get_dir())
++    search_roots = [
++        model_root / "dinov2",
++        hub_dir / "checkpoints",
++    ]
++    searched = []
++    for root in search_roots:
++        exact = root / f"{dino_model}_pretrain.pth"
++        searched.append(str(exact))
++        if exact.exists():
++            return exact.resolve()
++        for candidate in sorted(root.glob(f"{dino_model}*_pretrain.pth")):
++            searched.append(str(candidate))
++            if candidate.exists():
++                return candidate.resolve()
++    raise FileNotFoundError(
++        f"local DINO checkpoint is required for {dino_model}; searched: {searched}"
++    )
++
++
++_TIMM_DINO_MAP = {
++    "dinov2_vitl14_reg": "vit_large_patch14_reg4_dinov2",
++    "dinov2_vitl14": "vit_large_patch14_dinov2",
++    "dinov2_vitb14_reg": "vit_base_patch14_reg4_dinov2",
++    "dinov2_vitb14": "vit_base_patch14_dinov2",
++    "dinov2_vits14_reg": "vit_small_patch14_reg4_dinov2",
++    "dinov2_vits14": "vit_small_patch14_dinov2",
++}
++
++
++class _TimmDinoAdapter(torch.nn.Module):
++    def __init__(self, model):
++        super().__init__()
++        self.model = model
++        self.embed_dim = model.embed_dim
++        self.patch_embed = model.patch_embed
++
++    def forward_features(self, x):
++        out = self.model.forward_features(x)
++        if isinstance(out, dict):
++            return out
++        return {
++            "x_norm_clstoken": out[:, 0],
++            "x_norm_patchtokens": out[:, 1:],
++        }
++
++    def get_intermediate_layers(self, input_img, intermediate_layers, return_class_token=True):
++        out = self.forward_features(input_img)
++        tokens = out["x_norm_patchtokens"]
++        cls = out["x_norm_clstoken"]
++        if return_class_token:
++            return [(tokens, cls) for _ in intermediate_layers]
++        return [tokens for _ in intermediate_layers]
++
++
+ class Dino(torch.nn.Module):
+     def __init__(
+         self,
+@@ -31,19 +117,34 @@ class Dino(torch.nn.Module):
+             logger.info(f"Loading DINO model: {dino_model} from {repo_or_dir} (source: {source})")
+             if backbone_kwargs:
+                 logger.info(f"DINO backbone kwargs: {backbone_kwargs}")
+-            
+-            self.backbone = torch.hub.load(
+-                repo_or_dir=repo_or_dir,
+-                model=dino_model,
+-                source=source,
+-                verbose=False,
+-                **backbone_kwargs,
+-            )
+-            
++
++            backbone_kwargs = dict(backbone_kwargs)
++            weights_path = Path(backbone_kwargs.pop("weights", _resolve_local_dino_weights(dino_model)))
++            if not weights_path.exists():
++                raise FileNotFoundError(f"local DINO weights not found: {weights_path}")
++            repo_path = _resolve_local_dino_repo()
++            logger.info(f"Using local DINO repo: {repo_path}")
++            logger.info(f"Using local DINO weights: {weights_path}")
++            try:
++                self.backbone = torch.hub.load(
++                    repo_or_dir=str(repo_path),
++                    model=dino_model,
++                    source="local",
++                    verbose=False,
++                    weights=str(weights_path),
++                    **backbone_kwargs,
++                )
++            except Exception as load_exc:
++                raise RuntimeError(
++                    f"Failed to load local DINO repo={repo_path} weights={weights_path}: {load_exc}"
++                ) from load_exc
++
+             # Log model properties after loading
+-            logger.info(f"Loaded DINO model - type: {type(self.backbone)}, "
+-                        f"embed_dim: {self.backbone.embed_dim}, "
+-                        f"patch_size: {getattr(self.backbone.patch_embed, 'patch_size', 'N/A')}")
++            logger.info(
++                f"Loaded DINO model - type: {type(self.backbone)}, "
++                f"embed_dim: {self.backbone.embed_dim}, "
++                f"patch_size: {getattr(self.backbone.patch_embed, 'patch_size', 'N/A')}"
++            )
+ 
+ 
+         self.resize_input_size = (input_size, input_size)
+diff --git a/sam3d_objects/model/backbone/generator/classifier_free_guidance.py b/sam3d_objects/model/backbone/generator/classifier_free_guidance.py
+index 804ae18..500af2f 100644
+--- a/sam3d_objects/model/backbone/generator/classifier_free_guidance.py
++++ b/sam3d_objects/model/backbone/generator/classifier_free_guidance.py
+@@ -161,9 +161,10 @@ def get_strength(strength, interval, t):
+ 
+ class PointmapCFG(ClassifierFreeGuidance):
+ 
+-    def __init__(self, *args, strength_pm=0.0, **kwargs):
++    def __init__(self, *args, strength_pm=0.0, pointmap_token_count=2048, **kwargs):
+         super().__init__(*args, **kwargs)
+         self.strength_pm = strength_pm
++        self.pointmap_token_count = int(pointmap_token_count)
+ 
+     def _cfg_step_tensor(self, y_cond, y_uncond, y_unpm, strength, strength_pm):
+         # https://arxiv.org/abs/2411.18613
+@@ -182,11 +183,34 @@ class PointmapCFG(ClassifierFreeGuidance):
+ 
+         if is_cond:
+             return y_cond
+-        else:                        
+-            force_drop_modalities = self.backbone.condition_embedder.force_drop_modalities
+-            self.backbone.condition_embedder.force_drop_modalities = ['pointmap', 'rgb_pointmap']
+-            y_pm = self.backbone(x, t, *args_cond, **kwargs_cond)
+-            self.backbone.condition_embedder.force_drop_modalities = force_drop_modalities
++        else:
++            has_pm = any(x > 0.0 for x in _pytree.tree_flatten(strength_pm)[0])
++            if not has_pm:
++                # Preserve standard CFG behaviour when pointmap guidance strength is 0:
++                #   y = (1+g) y_cond - g y_uncond
++                # instead of the three-way interpolation that would otherwise change results.
++                y_pm = y_cond
++            else:
++                embedder = getattr(self.backbone, "condition_embedder", None)
++                if hasattr(embedder, "force_drop_modalities"):
++                    force_drop_modalities = embedder.force_drop_modalities
++                    embedder.force_drop_modalities = ['pointmap', 'rgb_pointmap']
++                    y_pm = self.backbone(x, t, *args_cond, **kwargs_cond)
++                    embedder.force_drop_modalities = force_drop_modalities
++                elif len(args_cond) > 0 and isinstance(args_cond[0], torch.Tensor) and args_cond[0].ndim == 3 and self.pointmap_token_count > 0:
++                    # NOTE: In SAM4D we pass pre-fused condition tokens (EmbedderFuser output)
++                    # to the SS generator, so we can't drop modalities at the embedder level here.
++                    # The token layout is [image, rgb_image, mask, rgb_image_mask, pointmap, rgb_pointmap],
++                    # with pointmap tokens at the end. Zeroing the last pointmap_token_count tokens
++                    # approximates dropping the pointmap modalities.
++                    token = args_cond[0]
++                    drop_n = min(self.pointmap_token_count, token.shape[1])
++                    token_pm = token.clone()
++                    token_pm[:, -drop_n:, :] = 0
++                    args_pm = (token_pm,) + tuple(args_cond[1:])
++                    y_pm = self.backbone(x, t, *args_pm, **kwargs_cond)
++                else:
++                    y_pm = self.backbone(x, t, *args_cond, **kwargs_cond)
+ 
+             args_cond, kwargs_cond = self._make_unconditional_args(
+                 args_cond,
+@@ -257,3 +281,40 @@ class ClassifierFreeGuidanceWithExternalUnconditionalProbability(ClassifierFreeG
+                 return self.inner_forward(
+                     x, t, is_cond, strength, *args_cond, **kwargs_cond
+                 )
++
++
++class PointmapCFGWithExternalUnconditionalProbability(PointmapCFG):
++
++    def __init__(self, *args, use_unconditional_from_flow_matching=False, **kwargs):
++        super().__init__(*args, **kwargs)
++        self.use_unconditional_from_flow_matching = use_unconditional_from_flow_matching
++
++    def forward(self, x, t, *args_cond, p_unconditional=None, **kwargs_cond):
++        # p_unconditional should be a value in [0, 1], indicating the probability of unconditional
++
++        if p_unconditional is None:
++            coin_flip = random.random() < self.p_unconditional
++        else:
++            coin_flip = random.random() < p_unconditional
++
++        if len(args_cond) + len(kwargs_cond) == 0:
++            if self.unconditional_handling != "discard":
++                raise RuntimeError(
++                    "cannot call `PointmapCFGWithExternalUnconditionalProbability` module without condition"
++                )
++            return self.backbone(x, t)
++        else:
++            if self.training:
++                if coin_flip:
++                    args_cond, kwargs_cond = self._make_unconditional_args(
++                        args_cond,
++                        kwargs_cond,
++                    )
++                return self.backbone(x, t, *args_cond, **kwargs_cond)
++            else:
++                strength = get_strength(self.strength, self.interval, t)
++                is_cond = not any(x > 0.0 for x in _pytree.tree_flatten(strength)[0])
++                strength_pm = get_strength(self.strength_pm, self.interval, t)
++                return self.inner_forward(
++                    x, t, is_cond, strength, strength_pm, *args_cond, **kwargs_cond
++                )
+diff --git a/sam3d_objects/model/backbone/tdfy_dit/models/__init__.py b/sam3d_objects/model/backbone/tdfy_dit/models/__init__.py
+index ad8496f..12098cc 100644
+--- a/sam3d_objects/model/backbone/tdfy_dit/models/__init__.py
++++ b/sam3d_objects/model/backbone/tdfy_dit/models/__init__.py
+@@ -24,13 +24,9 @@ def from_pretrained(path: str, **kwargs):
+         config_file = f"{path}.json"
+         model_file = f"{path}.safetensors"
+     else:
+-        from huggingface_hub import hf_hub_download
+-
+-        path_parts = path.split("/")
+-        repo_id = f"{path_parts[0]}/{path_parts[1]}"
+-        model_name = "/".join(path_parts[2:])
+-        config_file = hf_hub_download(repo_id, f"{model_name}.json")
+-        model_file = hf_hub_download(repo_id, f"{model_name}.safetensors")
++        raise FileNotFoundError(
++            f"TDFY pretrained weights must be local files; missing: {path}.json and {path}.safetensors"
++        )
+ 
+     with open(config_file, "r") as f:
+         config = json.load(f)
+diff --git a/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py b/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py
+index c041714..9998024 100755
+--- a/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py
++++ b/sam3d_objects/model/backbone/tdfy_dit/renderers/gaussian_render.py
+@@ -30,6 +30,8 @@ except ImportError:
+         "'diff_gaussian_rasterization' module cannot be imported, backend 'inria' won't be available",
+         ImportWarning,
+     )
++    GaussianRasterizer = None
++    GaussianRasterizationSettings = None
+ 
+ from gsplat import rasterization
+ 
+@@ -76,6 +78,8 @@ def render(
+ 
+     Background tensor (bg_color) must be on GPU!
+     """
++    if backend == "inria" and GaussianRasterizationSettings is None:
++        backend = "gsplat"
+     means3D = pc.get_xyz
+     opacity = pc.get_opacity
+     scales = pc.get_scaling
+diff --git a/sam3d_objects/model/backbone/tdfy_dit/utils/postprocessing_utils.py b/sam3d_objects/model/backbone/tdfy_dit/utils/postprocessing_utils.py
+index de7a4da..c3525de 100644
+--- a/sam3d_objects/model/backbone/tdfy_dit/utils/postprocessing_utils.py
++++ b/sam3d_objects/model/backbone/tdfy_dit/utils/postprocessing_utils.py
+@@ -612,6 +612,17 @@ def to_glb(
+     vertices = mesh.vertices.float().cpu().numpy()
+     faces = mesh.faces.cpu().numpy()
+     vert_colors = mesh.vertex_attrs[:, :3].cpu().numpy()
++    if vertices.ndim == 3 and vertices.shape[-1] == 3:
++        vertices = vertices[0]
++    if faces.ndim == 3:
++        faces = faces[0]
++    if vert_colors.ndim == 3:
++        vert_colors = vert_colors[0]
++    if vert_colors.ndim == 2 and vert_colors.shape[0] != vertices.shape[0]:
++        if vert_colors.size == vertices.shape[0] * 3:
++            vert_colors = vert_colors.reshape(vertices.shape[0], 3)
++        else:
++            vert_colors = None
+ 
+     if with_mesh_postprocess:
+         # mesh postprocess
+@@ -667,7 +678,8 @@ def to_glb(
+ 
+     if not with_mesh_postprocess and not with_texture_baking and use_vertex_color:
+         mesh = trimesh.Trimesh(vertices=vertices, faces=faces, process=False)
+-        mesh.visual.vertex_colors = vert_colors
++        if vert_colors is not None:
++            mesh.visual.vertex_colors = vert_colors
+     else:
+         mesh = trimesh.Trimesh(
+             vertices,
+diff --git a/sam3d_objects/pipeline/depth_models/dummy.py b/sam3d_objects/pipeline/depth_models/dummy.py
+new file mode 100644
+index 0000000..4537820
+--- /dev/null
++++ b/sam3d_objects/pipeline/depth_models/dummy.py
+@@ -0,0 +1,10 @@
++# Copyright (c) Meta Platforms, Inc. and affiliates.
++import torch
++
++
++class DummyDepthModel:
++    def __init__(self, device="cuda"):
++        self.device = torch.device(device)
++
++    def __call__(self, image):
++        raise RuntimeError("DummyDepthModel called; provide pointmap to skip depth.")
+diff --git a/sam3d_objects/pipeline/inference_pipeline.py b/sam3d_objects/pipeline/inference_pipeline.py
+index e4b81fe..7bea03c 100644
+--- a/sam3d_objects/pipeline/inference_pipeline.py
++++ b/sam3d_objects/pipeline/inference_pipeline.py
+@@ -142,14 +142,21 @@ class InferencePipeline:
+             ss_encoder = self.init_ss_encoder(
+                 ss_encoder_config_path, ss_encoder_ckpt_path
+             )
+-            slat_decoder_gs = self.init_slat_decoder_gs(
+-                slat_decoder_gs_config_path, slat_decoder_gs_ckpt_path
++            decode_format_set = set(decode_formats or [])
++            slat_decoder_gs = (
++                self.init_slat_decoder_gs(slat_decoder_gs_config_path, slat_decoder_gs_ckpt_path)
++                if "gaussian" in decode_format_set
++                else None
+             )
+-            slat_decoder_gs_4 = self.init_slat_decoder_gs(
+-                slat_decoder_gs_4_config_path, slat_decoder_gs_4_ckpt_path
++            slat_decoder_gs_4 = (
++                self.init_slat_decoder_gs(slat_decoder_gs_4_config_path, slat_decoder_gs_4_ckpt_path)
++                if "gaussian_4" in decode_format_set
++                else None
+             )
+-            slat_decoder_mesh = self.init_slat_decoder_mesh(
+-                slat_decoder_mesh_config_path, slat_decoder_mesh_ckpt_path
++            slat_decoder_mesh = (
++                self.init_slat_decoder_mesh(slat_decoder_mesh_config_path, slat_decoder_mesh_ckpt_path)
++                if "mesh" in decode_format_set
++                else None
+             )
+ 
+             # Load conditioner embedder so that we only load it once
+@@ -182,17 +189,19 @@ class InferencePipeline:
+                 cfg_interval=slat_cfg_interval,
+             )
+ 
+-            self.models = torch.nn.ModuleDict(
+-                {
+-                    "ss_generator": ss_generator,
+-                    "slat_generator": slat_generator,
+-                    "ss_encoder": ss_encoder,
+-                    "ss_decoder": ss_decoder,
+-                    "slat_decoder_gs": slat_decoder_gs,
+-                    "slat_decoder_gs_4": slat_decoder_gs_4,
+-                    "slat_decoder_mesh": slat_decoder_mesh,
+-                }
+-            )
++            model_dict = {
++                "ss_generator": ss_generator,
++                "slat_generator": slat_generator,
++                "ss_encoder": ss_encoder,
++                "ss_decoder": ss_decoder,
++            }
++            if slat_decoder_gs is not None:
++                model_dict["slat_decoder_gs"] = slat_decoder_gs
++            if slat_decoder_gs_4 is not None:
++                model_dict["slat_decoder_gs_4"] = slat_decoder_gs_4
++            if slat_decoder_mesh is not None:
++                model_dict["slat_decoder_mesh"] = slat_decoder_mesh
++            self.models = torch.nn.ModuleDict(model_dict)
+             logger.info("Loading model weights completed!")
+ 
+             if self.compile_model:
+@@ -202,6 +211,31 @@ class InferencePipeline:
+             self.slat_mean = torch.tensor(slat_mean)
+             self.slat_std = torch.tensor(slat_std)
+ 
++    def _move_sampling_modules_to(self, device):
++        for name in (
++            "ss_generator",
++            "slat_generator",
++            "ss_decoder",
++            "ss_encoder",
++        ):
++            if name in self.models and self.models[name] is not None:
++                self.models[name].to(device)
++        for embedder in self.condition_embedders.values():
++            if embedder is not None:
++                embedder.to(device)
++
++    def prepare_sampling_modules(self):
++        self._move_sampling_modules_to(self.device)
++
++    def release_sampling_modules_before_decode(self):
++        self._move_sampling_modules_to("cpu")
++        if torch.cuda.is_available():
++            torch.cuda.empty_cache()
++            try:
++                torch.cuda.ipc_collect()
++            except RuntimeError:
++                pass
++
+     def _compile(self):
+         torch._dynamo.config.cache_size_limit = 64
+         torch._dynamo.config.accumulated_cache_size_limit = 2048
+@@ -424,6 +458,41 @@ class InferencePipeline:
+         cfg_interval=[0, 500],
+         cfg_strength_pm=0.0,
+     ):
++        enable_pointmap_cfg_wrapper = os.environ.get(
++            "SAM3D_ENABLE_POINTMAP_CFG_WRAPPER", "0"
++        ).lower() in {"1", "true", "yes", "on"}
++        if enable_pointmap_cfg_wrapper:
++            # Optional wrapper to enable pointmap CFG on checkpoints that do not expose it.
++            try:
++                from sam3d_objects.model.backbone.generator.classifier_free_guidance import (
++                    PointmapCFG,
++                    PointmapCFGWithExternalUnconditionalProbability,
++                )
++
++                if not isinstance(
++                    ss_generator.reverse_fn,
++                    (PointmapCFG, PointmapCFGWithExternalUnconditionalProbability),
++                ):
++                    old = ss_generator.reverse_fn
++                    ss_generator.reverse_fn = PointmapCFGWithExternalUnconditionalProbability(
++                        backbone=old.backbone,
++                        p_unconditional=getattr(old, "p_unconditional", 0.1),
++                        strength=getattr(old, "strength", cfg_strength),
++                        unconditional_handling=getattr(
++                            old, "unconditional_handling", "zeros"
++                        ),
++                        interval=getattr(old, "interval", cfg_interval),
++                        strength_pm=cfg_strength_pm,
++                        pointmap_token_count=2048,
++                        use_unconditional_from_flow_matching=getattr(
++                            old, "use_unconditional_from_flow_matching", False
++                        ),
++                    )
++            except Exception as exc:
++                logger.warning(
++                    f"Failed to enable PointmapCFG reverse_fn wrapper: {exc}"
++                )
++
+         # override generator setting
+         ss_generator.inference_steps = inference_steps
+         ss_generator.reverse_fn.strength = cfg_strength
+@@ -538,7 +607,7 @@ class InferencePipeline:
+         logger.info(
+             f"Postprocessing mesh with option with_mesh_postprocess {with_mesh_postprocess}, with_texture_baking {with_texture_baking}..."
+         )
+-        if "mesh" in outputs:
++        if "mesh" in outputs and "gaussian" in outputs:
+             glb = postprocessing_utils.to_glb(
+                 outputs["gaussian"][0],
+                 outputs["mesh"][0],
+@@ -551,8 +620,8 @@ class InferencePipeline:
+                 use_vertex_color=use_vertex_color,
+                 rendering_engine=self.rendering_engine,
+             )
+-
+-        # glb.export("sample.glb")
++        elif "mesh" in outputs:
++            glb = None
+         else:
+             glb = None
+ 
+@@ -605,10 +674,16 @@ class InferencePipeline:
+         ret = {}
+         with torch.no_grad():
+             if "mesh" in formats:
++                if "slat_decoder_mesh" not in self.models:
++                    raise RuntimeError("decode_slat requested mesh but slat_decoder_mesh was not loaded")
+                 ret["mesh"] = self.models["slat_decoder_mesh"](slat)
+             if "gaussian" in formats:
++                if "slat_decoder_gs" not in self.models:
++                    raise RuntimeError("decode_slat requested gaussian but slat_decoder_gs was not loaded")
+                 ret["gaussian"] = self.models["slat_decoder_gs"](slat)
+             if "gaussian_4" in formats:
++                if "slat_decoder_gs_4" not in self.models:
++                    raise RuntimeError("decode_slat requested gaussian_4 but slat_decoder_gs_4 was not loaded")
+                 ret["gaussian_4"] = self.models["slat_decoder_gs_4"](slat)
+         # if "radiance_field" in formats:
+         #     ret["radiance_field"] = self.models["slat_decoder_rf"](slat)
+diff --git a/sam3d_objects/pipeline/inference_pipeline_pointmap.py b/sam3d_objects/pipeline/inference_pipeline_pointmap.py
+index cc52300..1df1ac1 100644
+--- a/sam3d_objects/pipeline/inference_pipeline_pointmap.py
++++ b/sam3d_objects/pipeline/inference_pipeline_pointmap.py
+@@ -333,6 +333,7 @@ class InferencePipelinePointMap(InferencePipeline):
+     ) -> dict:
+         image = self.merge_image_and_mask(image, mask)
+         with self.device: 
++            self.prepare_sampling_modules()
+             pointmap_dict = self.compute_pointmap(image, pointmap)
+             pointmap = pointmap_dict["pointmap"]
+             pts = type(self)._down_sample_img(pointmap)
+@@ -385,6 +386,8 @@ class InferencePipelinePointMap(InferencePipeline):
+                 inference_steps=stage2_inference_steps,
+                 use_distillation=use_stage2_distillation,
+             )
++            del ss_input_dict, slat_input_dict
++            self.release_sampling_modules_before_decode()
+             outputs = self.decode_slat(
+                 slat, self.decode_formats if decode_formats is None else decode_formats
+             )
+diff --git a/sam3d_objects/pipeline/inference_utils.py b/sam3d_objects/pipeline/inference_utils.py
+index c7adcd1..fb629f5 100644
+--- a/sam3d_objects/pipeline/inference_utils.py
++++ b/sam3d_objects/pipeline/inference_utils.py
+@@ -1,4 +1,7 @@
+ # Copyright (c) Meta Platforms, Inc. and affiliates.
++import json
++from pathlib import Path
++
+ import torch
+ import numpy as np
+ import open3d as o3d
+@@ -21,6 +24,34 @@ from sam3d_objects.pipeline.layout_post_optimization_utils import (
+ )
+ 
+ 
++STEP3_LOG_CONTEXT = None
++
++
++def set_step3_log_context(path=None, extra=None):
++    global STEP3_LOG_CONTEXT
++    STEP3_LOG_CONTEXT = {"path": path, "extra": extra or {}}
++
++
++def clear_step3_log_context():
++    global STEP3_LOG_CONTEXT
++    STEP3_LOG_CONTEXT = None
++
++
++def _write_step3_curve(mask_mse_curve, iters, ori_iou, final_iou):
++    if not STEP3_LOG_CONTEXT or not STEP3_LOG_CONTEXT.get("path"):
++        return
++    out_path = Path(STEP3_LOG_CONTEXT["path"])
++    out_path.parent.mkdir(parents=True, exist_ok=True)
++    payload = {
++        "mask_mse": mask_mse_curve,
++        "iters": list(iters),
++        "ori_iou": float(ori_iou),
++        "final_iou": float(final_iou),
++    }
++    payload.update(STEP3_LOG_CONTEXT.get("extra", {}))
++    out_path.write_text(json.dumps(payload, indent=2))
++
++
+ SLAT_STD = torch.tensor(
+     [
+         2.377650737762451,
+@@ -75,15 +106,25 @@ def layout_post_optimization(
+     Mask,
+     Point_Map,
+     Intrinsics,
++    Enable_manual_alignment=True,
+     Enable_shape_ICP=True,
+     Enable_rendering_optimization=True,
++    Render_optim_iters_stage1=5,
++    Render_optim_iters_stage2=25,
++    Render_optim_log_mask_mse=False,
++    Render_optim_iou_floor=0.5,
+     min_size=512,
+     device=None,
+ ):
+ 
+     set_seed(100)
+     if device is None:
+-        device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
++        if torch.is_tensor(Point_Map):
++            device = Point_Map.device
++        elif torch.is_tensor(Mask):
++            device = Mask.device
++        else:
++            device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+ 
+     # init transform and process mesh
+     Rotation = quaternion_to_matrix(Quaternion.squeeze(1))
+@@ -105,23 +146,38 @@ def layout_post_optimization(
+             False,
+         )
+ 
+-    # Step 1: Manual Alignment
+-    source_points, target_points, center, tfm1, mesh, ori_iou, final_iou, flag_notgt = (
+-        run_alignment(
++    # Step 1: Manual Alignment (optional)
++    if Enable_manual_alignment:
++        (
++            source_points,
++            target_points,
++            center,
++            tfm1,
++            mesh,
++            ori_iou,
++            final_iou,
++            flag_notgt,
++        ) = run_alignment(
+             Point_Map, mask, mesh, center, faces_idx, textures, renderer, device
+         )
+-    )
+ 
+-    # return original layout if no target points. 
+-    if flag_notgt:
+-        return (
+-            Quaternion,
+-            Translation,
+-            Scale,
+-            -1.0,
+-            False,
+-            False,
+-        )
++        # return original layout if no target points.
++        if flag_notgt:
++            return (
++                Quaternion,
++                Translation,
++                Scale,
++                -1.0,
++                False,
++                False,
++            )
++    else:
++        source_points = mesh.verts_packed()
++        target_points = Point_Map[mask[0, 0].bool()]
++        tfm1 = Transform3d(device=device)
++        rendered = renderer(mesh)
++        ori_iou = compute_iou(rendered[..., 3][0][None, None], mask, threshold=0.5)
++        final_iou = ori_iou.cpu().item()
+ 
+     # Step 2: Shape ICP
+     if Enable_shape_ICP:
+@@ -176,9 +232,18 @@ def layout_post_optimization(
+     if not Enable_rendering_optimization:
+         Flag_optim = False
+         tfm = tfm_ori.compose(tfm1).compose(tfm2)
++        mask_mse_curve = None
++        render_iters = (int(Render_optim_iters_stage1), int(Render_optim_iters_stage2))
+     else:
+-        quat, translation, scale, R = run_render_compare(
+-            mesh, center, renderer, mask, device
++        render_iters = (int(Render_optim_iters_stage1), int(Render_optim_iters_stage2))
++        quat, translation, scale, R, mask_mse_curve = run_render_compare(
++            mesh,
++            center,
++            renderer,
++            mask,
++            device,
++            iters=render_iters,
++            record_curve=bool(Render_optim_log_mask_mse),
+         )
+         with torch.no_grad():
+             transformed = apply_transform(mesh, center, quat, translation, scale)
+@@ -187,7 +252,12 @@ def layout_post_optimization(
+             rendered[..., 3][0][None, None], mask, threshold=0.5
+         )
+         # Criterior to use layout optimization
+-        if optimized_iou < 0.5 or optimized_iou <= ori_iou:
++        iou_floor = (
++            float(Render_optim_iou_floor)
++            if Render_optim_iou_floor is not None
++            else float("-inf")
++        )
++        if optimized_iou < iou_floor or optimized_iou <= ori_iou:
+             Flag_optim = False
+             tfm = tfm_ori  # reject manual alignment and ICP as well.
+             # tfm = tfm_ori.compose(tfm1).compose(tfm2)  # only reject render-compare but keep manual alignment and ICP.
+@@ -204,6 +274,9 @@ def layout_post_optimization(
+             )
+             tfm = tfm_ori.compose(tfm1).compose(tfm2).compose(tfm3)
+ 
++    if Render_optim_log_mask_mse and mask_mse_curve is not None:
++        _write_step3_curve(mask_mse_curve, render_iters, ori_iou, final_iou)
++
+     M = tfm.get_matrix()[0]
+     T_final = M[3, :3][None]
+     A = M[:3, :3]
+@@ -861,4 +934,4 @@ def estimate_plane_area(mask):
+     bbox_area = bbox_height * bbox_width
+ 
+     # Return ratio of bounding box area to total image area
+-    return bbox_area / total_area
+\ No newline at end of file
++    return bbox_area / total_area
+diff --git a/sam3d_objects/pipeline/layout_post_optimization_utils.py b/sam3d_objects/pipeline/layout_post_optimization_utils.py
+index 6d68086..8e2c787 100644
+--- a/sam3d_objects/pipeline/layout_post_optimization_utils.py
++++ b/sam3d_objects/pipeline/layout_post_optimization_utils.py
+@@ -240,7 +240,7 @@ def apply_transform(mesh, center, quat, translation, scale):
+     return transformed_mesh
+ 
+ 
+-def compute_loss(rendered, mask_gt, loss_weights, quat, translation, scale):
++def compute_loss(rendered, mask_gt, loss_weights, quat, translation, scale, return_mask=False):
+ 
+     pred_mask = rendered[..., 3][0]
+     # === 1. MSE Loss on mask ===
+@@ -262,6 +262,8 @@ def compute_loss(rendered, mask_gt, loss_weights, quat, translation, scale):
+         + loss_weights["reg_s"] * loss_reg_s
+     )
+ 
++    if return_mask:
++        return total_loss, loss_mask
+     return total_loss
+ 
+ 
+@@ -403,7 +405,7 @@ def run_ICP(source_points_mesh, source_points, target_points, threshold):
+     return points_aligned_icp, reg_p2p.transformation
+ 
+ 
+-def run_render_compare(mesh, center, renderer, mask, device):
++def run_render_compare(mesh, center, renderer, mask, device, iters=(5, 25), record_curve=False):
+ 
+     quat = torch.nn.Parameter(
+         torch.tensor([1.0, 0.0, 0.0, 0.0], device=device, requires_grad=True)
+@@ -421,16 +423,21 @@ def run_render_compare(mesh, center, renderer, mask, device):
+ 
+     loss_weights = {"mask": 200, "reg_q": 0.1, "reg_t": 0.05, "reg_s": 0.05}
+     prev_loss = None
++    mask_mse_curve = [] if record_curve else None
+ 
+     global_step = 0
+     for stage in [1, 2]:
+         optimizer = get_optimizer(stage)
+-        iters = [5, 25]
+-        for i in range(iters[stage - 1]):
++        stage_iters = iters[stage - 1] if stage - 1 < len(iters) else 0
++        for i in range(stage_iters):
+             optimizer.zero_grad()
+             transformed = apply_transform(mesh, center, quat, translation, scale)
+             rendered = renderer(transformed)
+-            loss = compute_loss(rendered, mask, loss_weights, quat, translation, scale)
++            loss, loss_mask = compute_loss(
++                rendered, mask, loss_weights, quat, translation, scale, return_mask=True
++            )
++            if record_curve and loss_mask is not None:
++                mask_mse_curve.append(float(loss_mask.detach().cpu()))
+             loss.backward()
+             optimizer.step()
+             global_step += 1
+@@ -442,4 +449,4 @@ def run_render_compare(mesh, center, renderer, mask, device):
+     quat_normalized = quat / quat.norm()
+     R = quaternion_to_matrix(quat_normalized)
+ 
+-    return quat, translation, scale, R
++    return quat, translation, scale, R, mask_mse_curve

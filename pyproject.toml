@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cog4d"
+version = "0.1.0"
+description = "COG4D reconstruction and the frozen G49-A Multi-Object profile"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "LICENSES.md"]
+requires-python = ">=3.11"
+authors = [{name = "COG4D contributors"}]
+dependencies = [
+  "hydra-core>=1.3,<2",
+  "numpy>=1.26,<3",
+  "omegaconf>=2.3,<3",
+  "Pillow>=10,<13",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "scipy>=1.11,<2"]
+evaluation = ["scipy>=1.11,<2", "open3d>=0.18,<1"]
+refinement = ["scipy>=1.11,<2", "opencv-python-headless>=4.8,<5"]
+
+[project.scripts]
+cog4d = "cog4d.cli:main"
+
+[project.urls]
+Homepage = "https://yanglei18.github.io/COG4D-project/"
+Source = "https://github.com/yanglei18/COG4D"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+cog4d = ["py.typed", "runtime/g49-a.tar.gz"]
+
+[tool.setuptools.data-files]
+"share/cog4d/configs" = ["configs/*.yaml"]
+"share/cog4d/configs/paths" = ["configs/paths/default.yaml"]
+"share/cog4d/configs/pipeline" = ["configs/pipeline/*.yaml"]
+"share/cog4d/configs/backends" = ["configs/backends/*.yaml"]
+"share/cog4d/configs/datasets" = ["configs/datasets/*.json"]
+"share/cog4d/configs/evaluation" = ["configs/evaluation/*.yaml"]
+"share/cog4d/configs/reference" = ["configs/reference/*.yaml"]
+"share/cog4d/configs/g49-a" = ["configs/g49-a/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

@@ -1,0 +1,15 @@
+{
+  "camera_id": "cam1",
+  "fps": 30,
+  "threshold": 0.1,
+  "frames_dir": "unpacked/unpack_cam_1_sync/color",
+  "sequences": [
+    {"name": "ball", "sequence_id": "ball_cam1_all", "frames": 151, "queries": ["ball"]},
+    {"name": "box_spin", "sequence_id": "box_spin_cam1_all", "frames": 151, "queries": ["box"]},
+    {"name": "multi_obj_ball", "sequence_id": "multi_obj_ball_cam1_all", "frames": 90, "queries": ["box", "ball", "book", "cup"]},
+    {"name": "multi_obj", "sequence_id": "multi_obj_cam1_all", "frames": 140, "queries": ["ball", "book", "cup"]},
+    {"name": "pan", "sequence_id": "pan_cam1_all", "frames": 151, "queries": ["pan", "ball"]},
+    {"name": "pyriamid_spin", "sequence_id": "pyriamid_spin_cam1_all", "frames": 150, "queries": ["box", "bottle"]},
+    {"name": "spin", "sequence_id": "spin_cam1_all", "frames": 158, "queries": ["ball", "box", "bottle"]}
+  ]
+}

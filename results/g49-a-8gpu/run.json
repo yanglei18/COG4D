@@ -1,0 +1,104 @@
+{
+  "profile_manifest": {
+    "archive": "bdd060bbe0afaafa1500e88de0cdbdd62cfd3c9df2d2eb3ee3081b39055d2433",
+    "commit": "89d51a7b16ac929b5d3ce5004391e9da972e476f",
+    "first_trial": 1,
+    "gpus": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+    ],
+    "mast3r": "f5209afc300cec36239a7ac992263f36847bbba0",
+    "mast3r_batch_size": 1,
+    "native": "0b02b2ebd15f0cd701d473f79df7bf6a7dbb53ce",
+    "profile": "g49-a",
+    "renderer": "53c4883a14d0124585dc395b6bb3bfb7454ff32581cda90a440e910334225224",
+    "resident_mast3r": true,
+    "scheduler": {
+      "goal50_20261216/base/parallel_retry.sh": "2d547626182351a151aba5a3e690466901d481c5a4b65dc97aaf257949434125",
+      "goal50_20261216/bridge/parallel.sh": "d34520eb7f7f10d79a02058e5e725f5612701daa025c3d96a18d25c7e0a166a2",
+      "goal50_20261216/bridge/parallel_build.py": "61b4e2ffd73192df7a47f8968f57053b329dbba496225408c3d28d1373811396",
+      "goal50_20261216/g49_parallel.py": "0b2e99e17795be3dc7ab0a09f49f732d0c985e01df6580019592d0ea7f4db833",
+      "goal50_20261216/geometry/parallel_match.sh": "d46c2dfba1000a5a47d3c73c0c9a5326b763485df4aba0f0ccacf9f676b4a435",
+      "goal50_20261216/lineage/parallel.sh": "d053d8fdc42fed4755ba46d6fc1342104e20af7be0b1d0e2fd179b2e1339f95f",
+      "goal50_20261216/lineage/parallel_downstream.py": "bc0b401df6649ab2ecb42b16418398bae9f13bfcd1d276f9247693795de2553e",
+      "goal50_20261216/matcher/g49_match.py": "3cca09a26ecdef5d27778aba3983535a12d957b83f20cfc1577b950647ce1d07",
+      "goal50_20261216/matcher/mast3r_pool.py": "b2309e10e98691b9b8c29a322b1c8768fce020248b350af890692982608628c7",
+      "goal50_20261216/matcher/mast3r_service_worker.py": "e5219c11933032e42192f305e2a738cc0fef800946c4d719d836f820a4e4b297",
+      "goal50_20261216/matcher/mast3r_worker.py": "451c465e9d37f1327b7a2a339ae6d51af2207062b5881f20fca985dc86abba76",
+      "goal50_20261216/parallel_after.sh": "37f6c8ec5b0ee20e42d3288d75082dae69d83e4d73024f57b86680ce6d6bba68",
+      "parallel_predict.sh": "4ab8b9a994a2c6b5d8c372d9c72d7f662a4527d9df443339592ad612b3bbc13c"
+    },
+    "seed": 0,
+    "trials": 1
+  },
+  "hardware": "8 x NVIDIA GeForce RTX 3090",
+  "driver": "550.54.14",
+  "timing": {
+    "optimized": {
+      "scenes": {
+        "ball": {
+          "start": "2026-12-19T12:55:32.379769+00:00",
+          "gpu_pair": "2,3",
+          "frames": 151
+        },
+        "box_spin": {
+          "start": "2026-12-19T12:55:32.385678+00:00",
+          "gpu_pair": "6,7",
+          "frames": 151
+        },
+        "multi_obj_ball": {
+          "start": "2026-12-19T12:55:32.107217+00:00",
+          "gpu_pair": "0,1",
+          "frames": 90
+        },
+        "multi_obj": {
+          "start": "2026-12-19T13:03:12.275409+00:00",
+          "gpu_pair": "0,1",
+          "frames": 140
+        },
+        "pan": {
+          "start": "2026-12-19T12:55:32.380208+00:00",
+          "gpu_pair": "4,5",
+          "frames": 151
+        },
+        "pyriamid_spin": {
+          "start": "2026-12-19T13:06:34.474143+00:00",
+          "gpu_pair": "6,7",
+          "frames": 150
+        },
+        "spin": {
+          "start": "2026-12-19T13:07:06.513583+00:00",
+          "gpu_pair": "2,3",
+          "frames": 158
+        }
+      },
+      "first_started": "2026-12-19T12:55:32.107217+00:00",
+      "predictions_done": "2026-12-19T14:55:00.677191+00:00",
+      "source": "dd264c50f448d626a952faf780bb4a032d5319d4eb3db8769b03e94104a3788f",
+      "wall_seconds": 7168.569973230362,
+      "amortized_s_per_rgb": 7.233673030504906,
+      "front": 1453.902256011963,
+      "matching_wall": 1492.204609632492,
+      "matching_sum": 643.3847129223868,
+      "pairs": 5788,
+      "solve": 1633.6611905097961,
+      "retries": []
+    },
+    "timing_scope": "From first RGB front-end started.json to predictions.done. Excludes input checks, loading CLI and scoring. Includes pipeline waits and any historical retries. This is aggregate throughput, not online latency.",
+    "optimized_cli_including_setup_seconds": 7264,
+    "optimized_with_evaluation_seconds": 7982
+  },
+  "sha256": {
+    "comparison.csv": "f62d0f75bccf7f45d1917c1e19b050b3ac1aea14ae51049f283ba2978872656e",
+    "rows.json": "475329feec9a5027d52483fe85e68f65d8c324bc007bb7534748357ab30e07cb",
+    "source.json": "e66db3b40dd8ed45b05a814f9d5f8d2a83eaebb83afea33c0482d363c90480ff",
+    "summary.json": "47ee19f02822c2154a943f96713d18a666787f715d6d27813708db014e7fc4b7",
+    "weights.json": "08c2a69a08732d96c77d1eb4706217eb8cfa843eed5f848fb3eaabcda926fb21"
+  }
+}

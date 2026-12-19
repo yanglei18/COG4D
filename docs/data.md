@@ -1,0 +1,121 @@
+# Multi-Object data and Reference A
+
+[COG4D](../README.md) · [G49-A reconstruction](g49-a.md) · [Benchmark](../benchmark/README.md)
+
+| Goal | What you need |
+| --- | --- |
+| Recompute the eight-GPU result and compare the two earlier runs | Run `python3 scripts/verify_release.py` from the repository root. The score records are included. |
+| Reconstruct all seven sequences | The original camera 1 RGB frames below, plus the [G49-A environment and weights](g49-a.md). |
+| Score new predictions on Reference A | The prediction files, synchronized depth from cameras 0–3 and the separate [Reference A resources](#reference-a). |
+
+## Download Multi-Object
+
+Open the [4D Primitive-Mâché (4DPM) data section](https://github.com/makezur/4D_PM#data)
+and download [4dpm_data.zip from Google Drive](https://drive.google.com/file/d/10F5RZIgZOi9mBwyAEt26UIYcFPLN-pzs/view?usp=sharing).
+The archive used for setup was 8,050,974,327 bytes. Keep the original PNGs
+and directory names, including the spelling `pyriamid_spin`.
+
+From the directory containing the ZIP, test it and extract into a fresh
+directory. Locate the sensor root by looking for the first frame of `ball`.
+
+```sh
+unzip -tq 4dpm_data.zip && unzip -q 4dpm_data.zip -d 4dpm_data
+find "$PWD/4dpm_data" -path '*/ball/unpacked/unpack_cam_1_sync/color/00000.png'
+```
+
+Set `SENSOR` to the absolute path **immediately above** `ball/` in the
+printed path. All seven sequence directories must be siblings.
+
+```sh
+export SENSOR=/absolute/path/to/parent/of/ball
+```
+
+| Directory under `$SENSOR` | Frames | First and last RGB files (inclusive) |
+| --- | ---: | --- |
+| `ball` | 151 | `00000.png` – `00150.png` |
+| `box_spin` | 151 | `00000.png` – `00150.png` |
+| `multi_obj` | 140 | `00000.png` – `00139.png` |
+| `multi_obj_ball` | 90 | `00000.png` – `00089.png` |
+| `pan` | 151 | `00000.png` – `00150.png` |
+| `pyriamid_spin` | 150 | `00000.png` – `00149.png` |
+| `spin` | 158 | `00000.png` – `00157.png` |
+| **Total** | **991** | |
+
+## Verify the RGB files
+
+From the repository root, compare the original PNG bytes against the
+[frame hashes](../multi_object/round3/seven.json) before running inference.
+This check needs only Python. Re-encoding a PNG can change its SHA-256
+even if the decoded pixels match.
+
+```sh
+python3 - "$SENSOR" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1])
+scenes = json.loads(Path("multi_object/round3/seven.json").read_bytes())["scenes"]
+count = 0
+for name, meta in scenes.items():
+    folder = root / name / "unpacked/unpack_cam_1_sync/color"
+    for i, expected in enumerate(meta["input_rgb_hashes"]):
+        path = folder / f"{i:05d}.png"
+        if hashlib.sha256(path.read_bytes()).hexdigest() != expected:
+            raise SystemExit(f"SHA-256 mismatch: {path}")
+        count += 1
+if len(scenes) != 7 or count != 991:
+    raise SystemExit("Unexpected frame inventory")
+print("Verified 991 camera 1 RGB files across 7 sequences.")
+PY
+```
+
+## Reference A
+
+Reference A is the development reference for G49-A. It differs from the
+reference used for the paper. The 4DPM download supplies sensor data.
+The COG4D reference files are separate and have no public download in
+this release. To ask about availability, [open the Reference A request form](https://github.com/yanglei18/COG4D/issues/new?template=reference-a.md)
+and specify **G49-A, Multi-Object pseudoGT v0.1, Reference A** and your
+code revision. Access is not guaranteed. Keep data and credentials out of
+public issues.
+
+If you already have an authorized copy, set `REFERENCE_A` to the directory
+containing these three subdirectories. Preserve their relative paths.
+
+| Under `$REFERENCE_A` | Required contents |
+| --- | --- |
+| `goal23_20261215/` | `paired/COG4D-Multi-Object-pseudoGT-v0.1/A/gt_manifest.json`, 1,939 object clouds, seven static anchors and `MaskExport/masks/index.json` with the linked nonempty masks |
+| `goal49_20261216/` | `rig/rig.json` and `reference/hybrid.json` |
+| `goal05_20261215/reference/` | Seven `replay/<scene>.json` files and 991 camera NPZ/scale JSON pairs across `run6` through `run9` |
+
+The evaluator also reads 2,756 depth PNGs for 689 multi-object frames
+from `$SENSOR/<scene>/unpacked/unpack_cam_<0..3>_sync/depth/<frame>.png`.
+Keep these files for evaluation. Reconstruction uses camera 1 RGB only.
+
+Before spending GPU time, verify the reference manifest, clouds,
+camera records, scale fields, relevant masks and depth files with Python 3.11.
+The frozen SHA-256 of `gt_manifest.json` is
+`653352a519bb04aa181a90aad78f93be12a8a92d34df5b649b2a576dd8a574ea`.
+The checker verifies file digests where available. Replay manifests and scale
+sidecars have no independent frozen digest.
+
+```bash
+export REFERENCE_A=/absolute/path/to/reference-root
+python scripts/check_reference.py --resources "$REFERENCE_A" --sensor "$SENSOR"
+```
+
+To score an existing prediction-only run, use the evaluator and compiled
+renderer inside the output directory created by the [runner](g49-a.md#run).
+For example, if the output directory was `$WORK/predictions`, run
+
+```sh
+OUT="$WORK/predictions"
+PREDICTIONS="$OUT/multi_object/goal50_20261216/r1"
+"$SAM3D/bin/python" "$OUT/benchmark/evaluate.py" "$PREDICTIONS" --resources "$REFERENCE_A" --sensor "$SENSOR" --check-only
+```
+
+This checks the manifests and linked files without computing scores.
+Remove `--check-only` to evaluate the trial once. The scorer refuses
+to overwrite a previous evaluation.

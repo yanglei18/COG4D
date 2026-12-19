@@ -1,0 +1,7 @@
+defaults:
+  - pipeline: v1
+  - backends@geometry: pi3x
+  - backends@tracking: sam3
+  - backends@completion: sam3d
+  - _self_
+

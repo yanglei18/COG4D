@@ -1,0 +1,7 @@
+# Keep full_paper_real unchanged for historical runs and cache identities.
+defaults:
+  - full_paper_real
+  - _self_
+
+grounding:
+  selection_algorithm: direct_current_state_argmin_v2

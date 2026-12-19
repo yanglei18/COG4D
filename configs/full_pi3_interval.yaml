@@ -1,0 +1,7 @@
+# Reuse the same geometry and correspondence requests as full_pi3_area.
+defaults:
+  - full_pi3_area
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_interval_v1

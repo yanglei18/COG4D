@@ -1,0 +1,7 @@
+# Experimental two-stage estimator for noisy canonical-to-scene matches.
+defaults:
+  - full_paper_real
+  - _self_
+
+grounding:
+  selection_algorithm: direct_rms_scale_v1

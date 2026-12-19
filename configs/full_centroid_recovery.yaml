@@ -1,0 +1,7 @@
+# Same dense fits as full_dense_recovery, with joint world-space center fitting.
+defaults:
+  - full_dense_recovery
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_centroid_v1

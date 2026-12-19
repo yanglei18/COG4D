@@ -1,0 +1,34 @@
+# Centralized, portable filesystem configuration for real COG4D backends.
+#
+# Edit this file for a local checkout or, preferably, set the corresponding
+# environment variables. Relative defaults are resolved by backend workers
+# from the directory in which COG4D is launched.
+
+output_root: ${oc.env:COG4D_OUTPUT_ROOT,outputs/cog4d_real}
+work_root: ${oc.env:COG4D_WORK_ROOT,outputs/workers}
+multi_object_dataset_root: ${oc.env:COG4D_MULTI_OBJECT_DATASET_ROOT,data/multi-object-dataset}
+
+# External source checkouts.
+moge_source_root: ${oc.env:COG4D_MOGE_SOURCE_ROOT,third_party}
+pi3x_source_root: ${oc.env:COG4D_PI3X_SOURCE_ROOT,third_party}
+sam3_source_root: ${oc.env:COG4D_SAM3_SOURCE_ROOT,third_party}
+sam3d_source_root: ${oc.env:COG4D_SAM3D_SOURCE_ROOT,third_party}
+mast3r_source_root: ${oc.env:COG4D_MAST3R_SOURCE_ROOT,third_party/mast3r}
+pi3x_source_commit: ${oc.env:COG4D_PI3X_SOURCE_COMMIT,null}
+sam3_source_commit: ${oc.env:COG4D_SAM3_SOURCE_COMMIT,null}
+sam3d_source_commit: ${oc.env:COG4D_SAM3D_SOURCE_COMMIT,null}
+moge_source_commit: ${oc.env:COG4D_MOGE_SOURCE_COMMIT,null}
+mast3r_source_commit: ${oc.env:COG4D_MAST3R_SOURCE_COMMIT,f5209afc300cec36239a7ac992263f36847bbba0}
+
+# Model assets. SAM3D uses a model configuration file as its checkpoint entry.
+pi3x_checkpoint: ${oc.env:COG4D_PI3X_CHECKPOINT,weights/pi3x/model.safetensors}
+sam3_checkpoint: ${oc.env:COG4D_SAM3_CHECKPOINT,weights/sam3/sam3.pt}
+sam3d_config: ${oc.env:COG4D_SAM3D_CONFIG,weights/sam3d/pipeline.yaml}
+mast3r_checkpoint: ${oc.env:COG4D_MAST3R_CHECKPOINT,weights/mast3r/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth}
+
+# Isolated worker interpreters. A shared environment may set all four to the
+# same executable; heterogeneous installations can override them separately.
+pi3x_python: ${oc.env:COG4D_PI3X_PYTHON,python}
+sam3_python: ${oc.env:COG4D_SAM3_PYTHON,python}
+sam3d_python: ${oc.env:COG4D_SAM3D_PYTHON,python}
+mast3r_python: ${oc.env:COG4D_MAST3R_PYTHON,python}

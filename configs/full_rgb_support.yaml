@@ -1,0 +1,8 @@
+# Use the tracked RGB silhouette for MASt3R. Preserve the original 3D gates.
+defaults:
+  - full_support_recovery
+  - _self_
+
+matching:
+  options:
+    full_rgb_mask: true

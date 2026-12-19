@@ -1,0 +1,28 @@
+# Evaluator-only Pi3 proxy. Run from the repository root, one sequence per spec.
+schema_version: cog4d_reference_generation_v1
+dataset_id: multi_object_pi3_depth_scaled_proxy_v1
+source_spec: ${oc.env:COG4D_REFERENCE_SOURCE_SPEC,data/reference/spec.json}
+static_reference: ${oc.env:COG4D_REFERENCE_STATIC,data/reference/static}
+output: ${oc.env:COG4D_REFERENCE_OUTPUT,outputs/reference/multi_obj_pi3}
+random_seed: 0
+confidence_threshold: 0.1
+sampling_profile: multi_object_b_v0.1
+model:
+  name: pi3
+  source_root: ${oc.env:COG4D_PI3X_SOURCE_ROOT,third_party}
+  source_commit: ${oc.env:COG4D_PI3X_SOURCE_COMMIT,null}
+  checkpoint_path: ${oc.env:COG4D_PI3_CHECKPOINT,weights/pi3/model.safetensors}
+  checkpoint_sha256: 33580e4702ac671558aedeab1148fd08118f7ce45bdbeb99f3e3cf340062875d
+  device: cuda:0
+  dtype: bfloat16
+  options:
+    python_executable: ${oc.env:COG4D_PI3X_PYTHON,.venv/bin/python}
+    python_paths:
+      - ${model.source_root}/Pi3
+    allow_dirty_source: false
+    timeout_seconds: 1800
+inference:
+  pixel_limit: 255000
+  chunk_size: 0
+  head_batch_size: 0
+  use_multimodal: false

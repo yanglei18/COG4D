@@ -1,0 +1,8 @@
+# Single-RGB experiment. The fallback and dense profiles share the same
+# reference, canonical mesh and correspondence cache for this ablation.
+defaults:
+  - full_silhouette_fallback
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_dense_v1

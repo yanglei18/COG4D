@@ -1,0 +1,6 @@
+*.py text eol=lf
+*.sh text eol=lf
+*.patch -text -whitespace
+patches/*/LICENSE -text -whitespace
+results/g49-a-8gpu/* -text
+*.tar.gz binary

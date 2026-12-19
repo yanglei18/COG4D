@@ -1,0 +1,7 @@
+# One fixed shape per track, adjusted only after the shared-scale solve.
+defaults:
+  - full_neighbor_recovery
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_neighbor_shape_v1

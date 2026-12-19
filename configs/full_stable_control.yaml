@@ -1,0 +1,7 @@
+# Matched control for the silhouette fallback study.
+defaults:
+  - full_silhouette_fallback
+  - _self_
+
+pipeline:
+  reference_policy: cog4d_stable

@@ -13,3 +13,16 @@ multi_object/.g50-npy/
 *.safetensors
 *.pth
 *.pt
+.env
+.env.*
+*.egg-info/
+.pytest_cache/
+dist/
+build/
+outputs/
+third_party/
+weights/
+data/
+reference_a/
+*.pem
+*.key

@@ -1,0 +1,7 @@
+# Refit adjacent rotations on the local mask after the shared-scale solve.
+defaults:
+  - full_dense_recovery
+  - _self_
+
+grounding:
+  selection_algorithm: direct_completion_neighbor_v1

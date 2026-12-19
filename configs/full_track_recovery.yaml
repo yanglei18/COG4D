@@ -1,0 +1,11 @@
+# Single-RGB experimental profile. A weak track may need an owned reference
+# before any failed correspondence can be retried (e.g. both pan objects).
+defaults:
+  - full_depth_retry
+  - _self_
+
+pipeline:
+  reference_fallback: true
+
+grounding:
+  selection_algorithm: direct_completion_seed_v1

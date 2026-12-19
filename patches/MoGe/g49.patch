@@ -1,0 +1,57 @@
+diff --git a/moge/model/v1.py b/moge/model/v1.py
+index 2513b86..921da3b 100644
+--- a/moge/model/v1.py
++++ b/moge/model/v1.py
+@@ -15,6 +15,16 @@ import torch.version
+ import utils3d
+ from huggingface_hub import hf_hub_download
+ 
++if "pt" not in vars(utils3d):
++    try:
++        import sys
++
++        _utils3d_torch = importlib.import_module("utils3d.torch")
++        utils3d.pt = _utils3d_torch
++        sys.modules.setdefault("utils3d.pt", _utils3d_torch)
++    except Exception:
++        pass
++
+ 
+ from ..utils.geometry_torch import normalized_view_plane_uv, recover_focal_shift, gaussian_blur_2d, dilate_with_mask
+ from .utils import wrap_dinov2_attention_with_sdpa, wrap_module_with_gradient_checkpointing, unwrap_module_with_gradient_checkpointing
+@@ -389,4 +399,4 @@ class MoGeModel(nn.Module):
+         if omit_batch_dim:
+             return_dict = {k: v.squeeze(0) for k, v in return_dict.items()}
+ 
+-        return return_dict
+\ No newline at end of file
++        return return_dict
+diff --git a/moge/model/v2.py b/moge/model/v2.py
+index 5cf8028..3459f88 100644
+--- a/moge/model/v2.py
++++ b/moge/model/v2.py
+@@ -3,6 +3,7 @@ from numbers import Number
+ from functools import partial
+ from pathlib import Path
+ import warnings
++import importlib
+ 
+ import torch
+ import torch.nn as nn
+@@ -14,6 +15,16 @@ import torch.version
+ import utils3d
+ from huggingface_hub import hf_hub_download
+ 
++if "pt" not in vars(utils3d):
++    try:
++        import sys
++
++        _utils3d_torch = importlib.import_module("utils3d.torch")
++        utils3d.pt = _utils3d_torch
++        sys.modules.setdefault("utils3d.pt", _utils3d_torch)
++    except Exception:
++        pass
++
+ from ..utils.geometry_torch import normalized_view_plane_uv, recover_focal_shift, angle_diff_vec3
+ from .utils import wrap_dinov2_attention_with_sdpa, wrap_module_with_gradient_checkpointing, unwrap_module_with_gradient_checkpointing
+ from .modules import DINOv2Encoder, MLP, ConvStack
