@@ -33,7 +33,7 @@
   <a href="https://yanglei18.github.io/COG4D-project/?scene=spin#explorer"><strong>Rotate this scene in 4D</strong></a> &nbsp;·&nbsp;
   <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
-  <a href="#evaluation">Evaluation</a> &nbsp;·&nbsp;
+  <a href="#paper-results">Results</a> &nbsp;·&nbsp;
   <a href="#citation">Citation</a>
 </p>
 
@@ -62,6 +62,18 @@ When a box slides behind another object, a single visible corner can fit several
 
 [Compare frame-wise and track-level fits](https://yanglei18.github.io/COG4D-project/#grounding) · [Inspect the candidate matches for frame 28](https://yanglei18.github.io/COG4D-project/?fit=28#grounding)
 
+## Paper results
+
+**Object-aligned (OA)** scores measure shape after aligning each object to its reference. **Scene-grounded (SG)** scores also account for the object's scale and pose in the scene.
+
+| Dataset | OA Acc. | OA Recall | OA F-score | SG Acc. | SG Recall | SG F-score |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Multi-Object | 0.9420 | 0.8946 | **0.9174** | 0.8911 | 0.8967 | **0.8939** |
+| RH20T | 0.8969 | 0.9247 | **0.9095** | 0.9206 | 0.8715 | **0.8954** |
+| V2X-Real | 0.9136 | 0.8539 | **0.8827** | 0.9173 | 0.6998 | **0.7939** |
+
+In the [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we use thresholds of 1 cm (OA) and 3 cm (SG) for Multi-Object and RH20T, and 20 cm (OA) and 40 cm (SG) for V2X-Real.
+
 ## Quick start
 
 We've included the object prompts and settings for all seven **Multi-Object** sequences. On eight RTX 3090s, [reconstructing all 991 frames took about two hours](results/g49-a-8gpu/run.json).
@@ -86,11 +98,9 @@ bash scripts/run_g49_a.sh predict "$WORK/predictions"
 
 You'll find the meshes and trajectories under `$WORK/predictions`. The [output guide](docs/g49-a.md#read-the-results) explains how to read them.
 
-## Evaluation
+### Evaluate on Multi-Object
 
-COG4D reconstructs the scene from a single RGB video. For evaluation, we use depth from all four cameras together with [Reference A](docs/data.md#reference-a), the annotations we built for this release.
-
-[Results by sequence](results/g49-a-public/README.md) · [Results from the paper](https://yanglei18.github.io/COG4D-project/#results)
+The [per-sequence results for this release](results/g49-a-public/README.md) use depth from all four cameras and [Reference A](docs/data.md#reference-a), our rebuilt evaluation set.
 
 If you've already run `predict`, [score your predictions directly](docs/data.md#reference-a). To reconstruct and score the dataset in one run, use `evaluate` in place of `predict`.
 
