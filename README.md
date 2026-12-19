@@ -64,10 +64,10 @@ When a box turns edge-on, the camera sees only a narrow strip. Several poses may
 
 ## Quick start
 
-The [G49-A eight-GPU release](https://github.com/yanglei18/COG4D/tree/g49-a-8gpu-v1) reproduces our **Multi-Object** setup. It includes the RGB reconstruction driver, seven sequence configurations, evaluation code and object-frame scores. Start with the CPU check if you just want to inspect the results.
+The [G49-A eight-GPU release](https://github.com/yanglei18/COG4D/tree/g49-a-8gpu-v1.1) reproduces our **Multi-Object** setup. It includes the RGB reconstruction driver, seven sequence configurations, evaluation code and object-frame scores. [Reference A](docs/data.md#reference-a) is available as a separate public download. Start with the CPU check if you just want to inspect the results.
 
 ```bash
-git clone --branch g49-a-8gpu-v1 https://github.com/yanglei18/COG4D.git
+git clone --depth 1 --branch g49-a-8gpu-v1.1 https://github.com/yanglei18/COG4D.git
 cd COG4D
 python3 scripts/verify_release.py
 ```
@@ -78,7 +78,7 @@ The check uses the Python standard library. It validates the frozen package file
 
 1. [Install the driver and GPU environments](docs/environment.md). The setup helper checks out the six model repositories, applies the recorded patches and verifies the files. **No local SAM4D project is required.**
 2. [Request model access and download the weights](docs/models.md). The downloader verifies 19 files. Apply separately for SAM 3 and SAM 3D Objects.
-3. [Download Multi-Object](docs/data.md#download-multi-object) and point `SENSOR` at the seven sequence directories. The input is 991 camera 1 RGB frames. For scoring, also [request Reference A](docs/data.md#reference-a) and keep the four depth streams.
+3. [Download Multi-Object](docs/data.md#download-multi-object) and point `SENSOR` at the seven sequence directories. The input is 991 camera 1 RGB frames. Keep the four synchronized depth streams for scoring.
 
 With the paths exported in those guides, run from the repository root on Linux.
 
@@ -87,7 +87,19 @@ bash scripts/run_g49_a.sh check   "$WORK/preflight"
 bash scripts/run_g49_a.sh predict "$WORK/predictions"
 ```
 
-The final mesh and pose manifest is `$WORK/predictions/multi_object/goal50_20261216/r1/fixed_R.json`. Keep the linked files alongside it. If you already have Reference A, use `evaluate` in place of `predict` for a fresh run with scoring. To [score existing predictions](docs/data.md#reference-a), use the evaluator directly and skip a second inference run.
+The final mesh and pose manifest is `$WORK/predictions/multi_object/goal50_20261216/r1/fixed_R.json`. Keep the linked files alongside it.
+
+### Reproduce the evaluation
+
+For **one fresh run with scoring**, use these commands **instead of** the `predict` command above. If you already have predictions, [score them directly](docs/data.md#reference-a) to avoid rerunning inference.
+
+```bash
+export REFERENCE_A="$WORK/reference-a-v1"
+python scripts/download_reference.py --resources "$REFERENCE_A"
+bash scripts/run_g49_a.sh evaluate "$WORK/scored"
+```
+
+The downloader verifies every resource. The evaluator writes object-frame scores to `$WORK/scored/multi_object/goal50_20261216/r1/evaluation/scores.json` and the aggregate results to `$WORK/scored/summary.json`. This release uses a development reference that differs from the paper's reference.
 
 [Full commands and outputs](docs/g49-a.md) · [Model files](docs/models.md#manual-download-map) · [Reference A access](docs/data.md#reference-a) · [License terms](LICENSES.md)
 

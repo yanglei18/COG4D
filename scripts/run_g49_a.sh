@@ -12,7 +12,7 @@ if [[ $# != 2 ]]; then usage >&2; exit 2; fi
 case "$1" in
     check) extra=(--check-only) ;;
     predict) extra=() ;;
-    evaluate) extra=(--resources "${REFERENCE_A:?Set REFERENCE_A to your authorized resources}") ;;
+    evaluate) extra=(--resources "${REFERENCE_A:?Set REFERENCE_A as described in docs/data.md}") ;;
     *) usage >&2; exit 2 ;;
 esac
 if [[ -e "$2" || -L "$2" ]]; then
@@ -23,6 +23,9 @@ fi
 : "${BACKENDS:?Set BACKENDS}" "${WEIGHTS:?Set WEIGHTS}"
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ $1 == evaluate ]]; then
+    if [[ -f "$REFERENCE_A/reference-a.json" ]]; then
+        python "$here/download_reference.py" --resources "$REFERENCE_A" --check-only
+    fi
     python "$here/check_reference.py" --resources "$REFERENCE_A" --sensor "$SENSOR"
 fi
 python "$here/setup_backends.py" --backends "$BACKENDS" --weights "$WEIGHTS" --check-only

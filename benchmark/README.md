@@ -39,10 +39,10 @@ They cannot reproduce inference, surface sampling, alignment or visibility.
 
 ## Evaluate fixed predictions with local reference data
 
-This optional CPU evaluator requires the complete G49-A assets. The published
-score records do not include the meshes, static clouds, pseudo-ground truth,
-camera replay files, masks or sensor depth images. RGB videos alone are
-insufficient. Supply only trusted local inputs. No assets are downloaded.
+Use the [public Reference A download](../docs/data.md#reference-a), original
+4DPM depth images and your predicted meshes. The linked guide includes a
+scoring command for existing prediction directories with a compiled renderer.
+The evaluator itself reads local files only.
 
 Use Linux with Python 3.11+, NumPy, SciPy, OpenCV and the dependencies of
 the frozen wheel. Keep assertions enabled. The scorer uses 12 forked workers.

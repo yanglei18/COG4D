@@ -19,7 +19,7 @@ export BACKENDS="$WORK/backends" WEIGHTS="$WORK/weights"
 mkdir -p "$WORK/envs"
 python3.11 -m venv "$WORK/envs/driver"
 source "$WORK/envs/driver/bin/activate"
-python -m pip install .
+python -m pip install -c configs/g49-a/installed/driver.txt .
 cog4d reconstruct --help
 python scripts/verify_release.py
 ```
@@ -36,8 +36,9 @@ correct versions of PyTorch, NumPy and utils3d.
 ## 2. Prepare the model source trees
 
 Install Git, Bash, GNU coreutils, util-linux (`flock`), curl, unzip,
-g++, bubblewrap, the NVIDIA driver and Conda. Provide CUDA 12.1 development
-tools for the SAM 3D extension builds. OpenCV needs the host OpenGL and GLib
+g++, bubblewrap and the NVIDIA driver. Use Conda or the self-contained
+Python setup below. Provide a CUDA 12.x toolkit with nvcc for the SAM 3D
+extension builds. OpenCV needs the host OpenGL and GLib
 libraries. Check that the host allows unprivileged user namespaces.
 
 ```bash
@@ -58,23 +59,56 @@ scripts and credentials, as workers snapshot the backend sources.
 
 ## 3. Install both workers
 
-These are inference requirements for Linux, with the principal versions
-from the measured run. They do not capture every transitive package or
-system library on the original host. Build each environment in a fresh
-prefix. Use the worker's absolute Python path throughout.
+Choose **one** way to create the two prefixes. Use fresh directories.
+The workers resolve the real path of `bin/python` before running a subprocess.
+An ordinary virtual environment with a symlink to an external Python can lose
+its imports inside the sandbox, even when a direct import works on the host.
+
+### Option A · Self-contained Python on Linux
+
+The clean installation used uv 0.11.33 and CPython 3.11.15. With the driver
+environment active, put a complete runtime under each worker directory.
+Use `--copies` so that every worker still sees its own site-packages.
 
 ```bash
+python -m pip install uv==0.11.33
+uv python install 3.11.15
+(
+    set -eu
+    runtime=$(uv python find --system --managed-python 3.11.15)
+    for prefix in "$MAIN" "$SAM3D"; do
+        mkdir "$prefix"
+        cp -a "$(dirname "$(dirname "$runtime")")" "$prefix/runtime"
+        "$prefix/runtime/bin/python" -m venv --copies --without-pip "$prefix"
+    done
+)
+```
+
+### Option B · Conda
+
+```bash
+python -m pip install uv==0.11.33
 conda create -y -p "$MAIN" python=3.11 pip
 conda create -y -p "$SAM3D" python=3.11 pip
-"$MAIN/bin/python" -m pip install torch==2.6.0 torchvision==0.21.0 \
-    --index-url https://download.pytorch.org/whl/cu124
-"$MAIN/bin/python" -m pip install -r configs/g49-a/main.txt
+```
 
-"$SAM3D/bin/python" -m pip install torch==2.5.1 torchvision==0.20.1 torchaudio==2.5.1 \
-    --index-url https://download.pytorch.org/whl/cu121
-"$SAM3D/bin/python" -m pip install wheel
-"$SAM3D/bin/python" -m pip install -r configs/g49-a/sam3d.txt
-"$SAM3D/bin/python" -m pip install --no-deps \
+### Worker dependencies for both options
+
+The [installed package lists](../configs/g49-a/installed) record the clean
+Linux environment, including transitive dependencies. Use them as constraints
+in the order below so PyTorch is available before the extension builds. Some
+packages appear on both official indexes with different versions. The commands
+allow uv to check PyPI when the PyTorch index lacks the pinned version.
+Use the two named indexes without additional third-party mirrors.
+
+```bash
+uv pip install --python "$MAIN/bin/python" --index https://download.pytorch.org/whl/cu124 \
+    --index-strategy unsafe-first-match -c configs/g49-a/installed/main.txt \
+    -r configs/g49-a/main.txt pip wheel
+uv pip install --python "$SAM3D/bin/python" --index https://download.pytorch.org/whl/cu121 \
+    --index-strategy unsafe-first-match -c configs/g49-a/installed/sam3d.txt \
+    -r configs/g49-a/sam3d.txt pip wheel torchaudio==2.5.1+cu121
+uv pip install --python "$SAM3D/bin/python" --no-deps \
     'git+https://github.com/microsoft/MoGe.git@a8c37341bc0325ca99b9d57981cc3bb2bd3e255b'
 ```
 
@@ -84,22 +118,37 @@ loads the patched MoGe checkout separately. The prediction driver stages
 SAM sources directly, so leave the two upstream model projects out of the
 driver environment.
 
-Compile CUDA extensions on a GPU build host using the matching toolkit.
-Adjust `CUDA_HOME` to the local CUDA 12.1 installation. The example limits
-parallel compilation to four jobs. See the [upstream SAM 3D setup](https://github.com/facebookresearch/sam-3d-objects/blob/afdf6a31522d038c44c68a0bb57aa68827380797/doc/setup.md)
+Compile CUDA extensions on a GPU build host. Set `CUDA_HOME` to the local
+toolkit. The RTX 3090 example uses nvcc 12.4 with the cu121 wheels and targets
+compute capability 8.6. Adjust the architecture for other cards.
+See the [upstream SAM 3D setup](https://github.com/facebookresearch/sam-3d-objects/blob/afdf6a31522d038c44c68a0bb57aa68827380797/doc/setup.md)
 for platform-specific requirements. The frozen path supplies pointmaps and
 uses a compatibility stub for optional Kaolin visualization imports.
 
 ```bash
-export CUDA_HOME=/usr/local/cuda-12.1
+export CUDA_HOME=/usr/local/cuda-12.4
 export PATH="$CUDA_HOME/bin:$PATH"
+export TORCH_CUDA_ARCH_LIST=8.6 FORCE_CUDA=1
 nvcc --version
-MAX_JOBS=4 "$SAM3D/bin/python" -m pip install --no-build-isolation -r configs/g49-a/extensions.txt
-"$MAIN/bin/python" -m pip check
-"$SAM3D/bin/python" -m pip check
-"$MAIN/bin/python" -c 'import torch, torchvision, cv2, scipy, utils3d, roma; print(torch.__version__, torch.cuda.device_count())'
-"$SAM3D/bin/python" -c 'import torch, cv2, open3d, spconv.pytorch, pytorch3d, flash_attn, gsplat, xformers; print(torch.__version__, torch.cuda.device_count())'
+PATH="$SAM3D/bin:$PATH" MAX_JOBS=6 uv pip install --python "$SAM3D/bin/python" \
+    --no-build-isolation -c configs/g49-a/installed/sam3d.txt -r configs/g49-a/extensions.txt
 ```
+
+On A100, H100 or H200, [the pinned SAM 3D code](https://github.com/facebookresearch/sam-3d-objects/blob/afdf6a31522d038c44c68a0bb57aa68827380797/sam3d_objects/pipeline/inference_pipeline.py#L11-L21)
+selects FlashAttention. Install `flash-attn==2.8.3` with `--no-build-isolation`
+in `SAM3D` on those hosts. The RTX 3090 run skips it.
+
+### Check the interpreters
+
+```bash
+"$(readlink -f "$MAIN/bin/python")" -c 'import torch, torchvision, cv2, scipy, utils3d, roma; print(torch.__version__, torch.cuda.device_count())'
+"$(readlink -f "$SAM3D/bin/python")" -c 'import torch, cv2, open3d, decord, spconv.pytorch, pytorch3d, gsplat, xformers; print(torch.__version__, torch.cuda.device_count())'
+```
+
+These imports exercise the worker dependencies. Dependency checkers can flag
+the platform metadata of the Linux decord 0.6.0 wheel and the missing Gradio
+dependency of MoGe. The pipeline imports MoGe utilities only. It never starts
+the optional Gradio app.
 
 Use the [model guide](models.md) and [dataset guide](data.md) next.
 Then run the [G49-A preflight](g49-a.md#run). If `bwrap` reports that

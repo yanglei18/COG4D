@@ -74,15 +74,25 @@ PY
 ## Reference A
 
 Reference A is the development reference for G49-A. It differs from the
-reference used for the paper. The 4DPM download supplies sensor data.
-The COG4D reference files are separate and have no public download in
-this release. To ask about availability, [open the Reference A request form](https://github.com/yanglei18/COG4D/issues/new?template=reference-a.md)
-and specify **G49-A, Multi-Object pseudoGT v0.1, Reference A** and your
-code revision. Access is not guaranteed. Keep data and credentials out of
-public issues.
+reference used for the paper. Download the [public annotations](https://github.com/yanglei18/COG4D/archive/refs/tags/reference-a-v1.tar.gz)
+for research evaluation with the command below. No login is required.
+The separate [4DPM download](#download-multi-object) supplies all RGB and depth images.
 
-If you already have an authorized copy, set `REFERENCE_A` to the directory
-containing these three subdirectories. Preserve their relative paths.
+```bash
+export REFERENCE_A="$WORK/reference-a-v1"
+python scripts/download_reference.py --resources "$REFERENCE_A"
+python scripts/check_reference.py --resources "$REFERENCE_A" --sensor "$SENSOR"
+```
+
+The archive is about 147 MiB. Allow 600 MiB for download and extraction.
+To use a downloaded copy, add `--archive /path/to/reference-a-v1.tar.gz` to
+the first Python command. To recheck installed files offline, add `--check-only`
+instead. The downloader checks the pinned manifest and all 10,173 file hashes.
+The [data tag](https://github.com/yanglei18/COG4D/tree/reference-a-v1)
+contains constant-gray geometry, binary masks, camera poses, scales and
+evaluation metadata. Only the poses are needed from each camera NPZ.
+
+Keep these paths under `REFERENCE_A`:
 
 | Under `$REFERENCE_A` | Required contents |
 | --- | --- |
@@ -94,17 +104,14 @@ The evaluator also reads 2,756 depth PNGs for 689 multi-object frames
 from `$SENSOR/<scene>/unpacked/unpack_cam_<0..3>_sync/depth/<frame>.png`.
 Keep these files for evaluation. Reconstruction uses camera 1 RGB only.
 
-Before spending GPU time, verify the reference manifest, clouds,
-camera records, scale fields, relevant masks and depth files with Python 3.11.
+The second command checks the reference manifest, clouds, camera records,
+scale fields, relevant masks and depth files before GPU inference.
 The frozen SHA-256 of `gt_manifest.json` is
 `653352a519bb04aa181a90aad78f93be12a8a92d34df5b649b2a576dd8a574ea`.
-The checker verifies file digests where available. Replay manifests and scale
-sidecars have no independent frozen digest.
-
-```bash
-export REFERENCE_A=/absolute/path/to/reference-root
-python scripts/check_reference.py --resources "$REFERENCE_A" --sensor "$SENSOR"
-```
+The public bundle also pins the replay manifests and scale sidecars.
+For provenance, the [export script](../scripts/package_reference.py)
+shows exactly which fields the authors retained from the original archives.
+Reproducing the benchmark only requires the public download and sensor data.
 
 To score an existing prediction-only run, use the evaluator and compiled
 renderer inside the output directory created by the [runner](g49-a.md#run).
