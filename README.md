@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://yanglei18.github.io/COG4D-project/"><img src="assets/readme/project.svg" alt="Project page"></a>
   <a href="https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf"><img src="assets/readme/paper.svg" alt="Paper and supplementary material"></a>
-  <a href="https://yanglei18.github.io/COG4D-project/#overview"><img src="assets/readme/video.svg" alt="Watch the three-minute overview"></a>
+  <a href="https://yanglei18.github.io/COG4D-project/?v=7.0#overview"><img src="assets/readme/video.svg" alt="Watch the three-minute COG4D V7.0 film with English or Chinese captions"></a>
   <a href="https://yanglei18.github.io/COG4D-project/?scene=spin&amp;paths=1#explorer"><img src="assets/readme/explorer.svg" alt="Open the interactive 4D Explorer"></a>
 </p>
 
@@ -48,7 +48,7 @@ Each clip pairs the input video on the left with the reconstruction on the right
   <a href="https://yanglei18.github.io/COG4D-project/?scene=crossing&amp;paths=1#explorer"><img src="assets/readme/crossing.webp" width="49%" alt="City traffic. A silver sedan pulls ahead of a dark SUV."></a>
 </p>
 
-[Browse all demos](https://yanglei18.github.io/COG4D-project/#demos) · [Watch the narrated overview](https://yanglei18.github.io/COG4D-project/#overview)
+[Browse all demos](https://yanglei18.github.io/COG4D-project/#demos) · [Watch the three-minute film with English or Chinese captions](https://yanglei18.github.io/COG4D-project/?v=7.0#overview) · [V7.0 MP4 · 1080p](https://yanglei18.github.io/COG4D-project/assets/overview.mp4?v=7.0)
 
 ## How it works
 
