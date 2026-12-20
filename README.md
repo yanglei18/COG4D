@@ -27,16 +27,10 @@
 
 **COG4D reconstructs moving objects from a single RGB video.** It estimates each object's complete 3D shape, including surfaces hidden from the camera, and tracks how that shape moves through the scene.
 
-<p align="center">
-  <a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4?v=8.0"><strong>▶ Watch (0:30)</strong></a> &nbsp;·&nbsp;
-  <a href="https://yanglei18.github.io/COG4D-project/?scene=box#explorer">Explore in 4D</a>
-</p>
-
-<a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4?v=8.0"><img src="assets/readme/preview.webp" width="100%" alt="Watch the 30-second comparison. The same box turns in both views. Its estimated size grows by 19.4% on the left and stays constant with COG4D on the right."></a>
-
-**The box turns, but it shouldn’t grow.** In this [replay](https://yanglei18.github.io/COG4D-project/#grounding), the frame-wise estimate of its size grows by **19.4%** from frame 28 to 36. COG4D fits one scale for the whole track, so only the pose changes.
+<a href="https://yanglei18.github.io/COG4D-project/?demo=spin&amp;view=spatial#demos"><img src="assets/readme/turntable.webp" width="100%" alt="A can, a box and a ball rotate together. The three synchronized views show the RGB input, visible 3D points and completed objects."></a>
 
 <p align="center">
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=spin#explorer"><strong>Rotate this scene in 4D</strong></a> &nbsp;·&nbsp;
   <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#multi-object-results">Results</a> &nbsp;·&nbsp;
@@ -53,13 +47,6 @@ Each clip shows the input video on the left and our reconstruction on the right.
   <a href="https://yanglei18.github.io/COG4D-project/?scene=shuttle#explorer"><img src="assets/readme/shuttle.webp" width="49%" alt="Shuttlecock. The shape emerges from the tube as the hand lifts it."></a>
   <a href="https://yanglei18.github.io/COG4D-project/?scene=crossing&amp;paths=1#explorer"><img src="assets/readme/crossing.webp" width="49%" alt="City traffic. A silver sedan pulls ahead of a dark SUV."></a>
 </p>
-
-<details>
-<summary>Turntable · RGB input, visible points and completed objects</summary>
-
-<a href="https://yanglei18.github.io/COG4D-project/?demo=spin&amp;view=spatial#demos"><img src="assets/readme/turntable.webp" width="100%" alt="A can, a box and a ball rotate together. The three synchronized views show the RGB input, visible 3D points and completed objects."></a>
-
-</details>
 
 [All demos](https://yanglei18.github.io/COG4D-project/#demos) · [Three-minute overview with English and Chinese captions](https://yanglei18.github.io/COG4D-project/?v=7.0#overview) · [1080p video](https://yanglei18.github.io/COG4D-project/assets/overview.mp4?v=7.0)
 
