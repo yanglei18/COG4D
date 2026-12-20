@@ -112,9 +112,12 @@ bash scripts/run_multi_object.sh check outputs/preflight
 bash scripts/run_multi_object.sh predict outputs/predictions
 ```
 
-The [output guide](docs/multi-object.md#read-the-results) shows where to find
-the meshes and trajectories. Each run needs a new output directory. The
-launcher uses GPUs 0–7 by default. See [GPU selection](docs/multi-object.md#runtime)
+Each sequence has a [results folder](docs/multi-object.md#read-the-results)
+with object meshes, trajectories, camera poses and a color point cloud.
+Start each run in a new directory. If interrupted, repeat the command with
+[`--resume`](docs/multi-object.md#resume-an-interrupted-run). For debugging,
+add `--keep-intermediates` when starting the run.
+The launcher uses GPUs 0–7 by default. See [GPU selection](docs/multi-object.md#runtime)
 to use fewer devices.
 
 ### Evaluate on Multi-Object

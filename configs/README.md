@@ -12,7 +12,10 @@ in the active `cog4d` environment.
 | [weights.json](multi-object/weights.json) | Model filenames and checksums. See the [model guide](../docs/models.md) for downloads. |
 | [main.txt](multi-object/main.txt) and [sam3d.txt](multi-object/sam3d.txt) | Dependencies installed automatically for each group of models |
 | [extensions.txt](multi-object/extensions.txt) | Additional compiled dependencies |
-| [installed/](multi-object/installed) | Package versions recorded for each environment |
+| [installed/](multi-object/installed) | Version constraints for the driver and both model environments |
+
+Each worker requirements file includes its own constraints from `installed/`.
+Keep a package's exact version in that file when updating the environment.
 
 The YAML files configure the general COG4D pipeline and its tests. You can
 explore the [backend options](backends) and [path settings](paths/default.yaml)

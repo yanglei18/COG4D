@@ -1,7 +1,0 @@
-# Same objective and weights as full_paper_real. Only the continuous step changes.
-defaults:
-  - full_paper_real
-  - _self_
-
-grounding:
-  selection_algorithm: direct_joint_gn_v1

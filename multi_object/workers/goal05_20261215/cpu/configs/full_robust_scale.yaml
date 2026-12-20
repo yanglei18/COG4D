@@ -1,7 +1,0 @@
-# Experimental shared-scale solver. Preserve the paper profile as the control.
-defaults:
-  - full_paper_real
-  - _self_
-
-grounding:
-  selection_algorithm: direct_robust_scale_v1

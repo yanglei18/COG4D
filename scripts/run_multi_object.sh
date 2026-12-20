@@ -2,7 +2,9 @@
 set -euo pipefail
 
 usage() {
-    echo 'Usage: bash scripts/run_multi_object.sh {check|predict|evaluate} NEW_OUTPUT_DIR [options]'
+    echo 'Usage: bash scripts/run_multi_object.sh {check|predict|evaluate} OUTPUT_DIR [options]'
+    echo '       Add --resume to the same predict or evaluate command after interruption.'
+    echo '       Add --keep-intermediates to predict or evaluate for a full debugging run.'
     echo '       bash scripts/run_multi_object.sh score PREDICTION_DIR [--trial 1] [--check-only]'
     echo '  check     Verify the setup, build the renderer and check all 991 RGB frames.'
     echo '  predict   Reconstruct the seven sequences from camera 1 RGB.'
@@ -23,6 +25,7 @@ gpus=0,1,2,3,4,5,6,7
 batch=1
 options=()
 trial=1
+resume=0
 while (( $# )); do
     if [[ $mode == score ]]; then
         case "$1" in
@@ -33,6 +36,12 @@ while (( $# )); do
                 shift ;;
             *) usage >&2; exit 2 ;;
         esac
+        shift
+        continue
+    fi
+    if [[ ( $1 == --resume || $1 == --keep-intermediates ) && ( $mode == predict || $mode == evaluate ) ]]; then
+        if [[ $1 == --resume ]]; then resume=1; fi
+        options+=("$1")
         shift
         continue
     fi
@@ -50,7 +59,12 @@ case "$mode" in
     predict|evaluate|score) ;;
     *) usage >&2; exit 2 ;;
 esac
-if [[ $mode != score && ( -e "$output" || -L "$output" ) ]]; then
+if (( resume )); then
+    if [[ ! -f "$output/manifest.json" || -L "$output" ]]; then
+        echo "Resume requires an existing run with manifest.json: $output" >&2
+        exit 2
+    fi
+elif [[ $mode != score && ( -e "$output" || -L "$output" ) ]]; then
     echo "Use a new output directory: $output" >&2
     exit 2
 fi
@@ -106,8 +120,8 @@ if [[ $mode == evaluate || $mode == score ]]; then
     "$python_cmd" "$here/check_reference.py" --resources "$EVAL_DATA" --sensor "$SENSOR"
 fi
 "$python_cmd" "$here/setup_backends.py" --backends "$BACKENDS" --weights "$WEIGHTS" --check-only
-"$python_cmd" "$here/download_models.py" --weights "$WEIGHTS" --check-only
 exec "$cog4d_cmd" reconstruct "$SENSOR" "$output" --profile g49-a \
     --backends "$BACKENDS" --weights "$WEIGHTS" \
+    --weights-manifest "$here/../configs/multi-object/weights.json" \
     --main-env "$MAIN" --sam3d-env "$SAM3D" \
     --gpus "$gpus" --mast3r-batch-size "$batch" ${options[@]+"${options[@]}"}

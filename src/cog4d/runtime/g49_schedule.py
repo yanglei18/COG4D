@@ -9,12 +9,23 @@ from . import g49_bundle as bundle
 from . import g49_parallel
 
 
+def _unique(text: str, marker: str) -> int:
+    count = text.count(marker)
+    if count != 1:
+        raise ValueError(f"Expected one frozen driver marker {marker!r}, found {count}")
+    return text.index(marker)
+
+
+def _once(text: str, marker: str, replacement: str) -> str:
+    pos = _unique(text, marker)
+    return text[:pos] + replacement + text[pos + len(marker) :]
+
+
 def _between(text: str, start: str, end: str, body: str) -> str:
-    if text.count(start) != 1 or text.count(end) != 1:
-        raise ValueError(f"Unexpected frozen driver around {start!r}")
-    a = text.index(start)
-    b = text.index(end, a)
-    return text[:a] + body + "\n" + text[b:]
+    a, b = _unique(text, start), _unique(text, end)
+    if b <= a:
+        raise ValueError(f"Expected {start!r} before {end!r} in frozen driver")
+    return text[:a] + body + text[b:]
 
 
 def _bridge_builder(driver: Path) -> str:
@@ -36,7 +47,8 @@ def _bridge_builder(driver: Path) -> str:
                 else:
                     raise ValueError(
                         f"G35 proposal unavailable: {model} {i} {r['reason']}"
-                    )""",
+                    )
+""",
     )
 
 
@@ -59,8 +71,6 @@ def _resident_files(driver: Path, devices: list[str], batch: int) -> dict[Path, 
     launcher = f"/opt/cog4d/{bundle.DRIVER}/matcher/g49_match.py"
     geometry = (driver / "geometry/match.sh").read_text()
     call = '"$SAM4D_MAIN_PYTHON" -B "$V/resume_cpu/resume_existing.py"'
-    if geometry.count(call) != 1:
-        raise ValueError("Unexpected geometry launcher")
     # Concurrent geometry groups must have disjoint candidate devices.
     select = (
         f"export COG4D_MATCH_BATCH={batch} COG4D_MATCH_GPUS={','.join(devices)}\n"
@@ -70,24 +80,26 @@ def _resident_files(driver: Path, devices: list[str], batch: int) -> dict[Path, 
         f"    {devices[1]}) export COG4D_MATCH_GPUS={','.join(devices[1::2])} ;;\n"
         "    *) exit 2 ;;\n  esac\nfi\n"
     )
-    files[driver / "geometry/parallel_match.sh"] = geometry.replace(
-        'for scene in "$@"; do', select + 'for scene in "$@"; do'
-    ).replace(call, call.replace("-B ", f"-B {launcher} "))
+    loop = 'for scene in "$@"; do'
+    geometry = _once(geometry, loop, select + loop)
+    files[driver / "geometry/parallel_match.sh"] = _once(
+        geometry,
+        call,
+        f'"$SAM4D_MAIN_PYTHON" -B {launcher} "$V/resume_cpu/resume_existing.py"',
+    )
 
     # Retry jobs use the same pinned backend but issue only three pairs at a
     # time. Keep one model through successive observations of each retry job.
     base = (driver / "base/run.sh").read_text()
     retry = '"$SAM4D_MAIN_PYTHON" -B retry.py'
-    if base.count(retry) != 1:
-        raise ValueError("Unexpected retry launcher")
-    files[driver / "base/parallel_retry.sh"] = base.replace(
-        retry, f'COG4D_MATCH_BATCH={batch} "$SAM4D_MAIN_PYTHON" -B {launcher} retry.py'
+    files[driver / "base/parallel_retry.sh"] = _once(
+        base,
+        retry,
+        f'COG4D_MATCH_BATCH={batch} "$SAM4D_MAIN_PYTHON" -B {launcher} retry.py',
     )
 
     downstream = (driver / "lineage/downstream.py").read_text()
     dispatch = "    subprocess.run([*command, dest.name, *map(str, argv)]"
-    if downstream.count(dispatch) != 1:
-        raise ValueError("Unexpected downstream launcher")
     # Execute the emitted script in the same directory with the original $0
     # and positional parameters. The verified go.sh on disk stays untouched.
     wrapper = f'''    if dest.name == "go.sh":
@@ -100,95 +112,158 @@ def _resident_files(driver: Path, devices: list[str], batch: int) -> dict[Path, 
         launch = call.replace("-B ", "-B {launcher} ")
         command = ["bash", "-c", text.replace(call, launch)]
 '''
-    files[driver / "lineage/parallel_downstream.py"] = downstream.replace(
-        dispatch, wrapper + dispatch
+    files[driver / "lineage/parallel_downstream.py"] = _once(
+        downstream, dispatch, wrapper + dispatch
     )
     return files
+
+
+def _after_script(text: str, command: str, devices: list[str], resident: bool) -> str:
+    first, second = devices[:2]
+    retry = devices[2] if len(devices) > 2 else first
+    match_script = "parallel_match.sh" if resident else "match.sh"
+    retry_script = "parallel_retry.sh" if resident else "run.sh"
+    lanes = "COG4D_MATCH_LANES=2 " if resident else ""
+
+    # Run proposals before the large geometry arrays occupy the host's RAM.
+    match = _unique(text, "match7(){")
+    proposals = _unique(text, "pro7(){")
+    verify = _unique(text, "stamp g06-verify")
+    wait = _unique(text, 'wait "$cpupid"')
+    if not match < proposals < verify < wait:
+        raise ValueError("Unexpected frozen driver order for proposal verification")
+    text = (
+        text[:match]
+        + f'stamp completion-shards {command} --trial "$t" --stage proposals\n'
+        + text[verify:wait]
+        + text[match:proposals]
+        + text[wait:]
+    )
+    text = _once(
+        text,
+        'wait "$cpupid"\n',
+        'wait "$cpupid"\n' + f'{command} --trial "$t" --stage release-pairs\n',
+    )
+    text = _between(
+        text,
+        "anc7(){",
+        "stamp anchor-verify",
+        f'stamp anchor-shards {command} --trial "$t" --stage anchors\n',
+    )
+
+    # Bind only the device argument of each frozen command. Keep the delimiter
+    # in each marker so a changed argument such as 10 cannot match slot 1.
+    for prefix, slot in (
+        ('stamp recovery bash raw/bottle.sh "$T" ', 0),
+        ('stamp extra-bottle bash base/run.sh "$t" bottle ', 0),
+        ('stamp extra-book bash base/run.sh "$t" book ', 1),
+    ):
+        text = _once(text, f"{prefix}{slot};", f"{prefix}{devices[slot]};")
+    for prefix, slot in (
+        ('stamp pi3 gpu "$g6/geometry" ', 0),
+        ('stamp native gpu "$g10/match" ', 0),
+        ('stamp mono gpu "$g6/geometry" ', 1),
+        ('stamp pi3x gpu "$g6/geometry" ', 1),
+        ('stamp depth6-moge gpu "$g6/depth" ', 1),
+        ('stamp depth6-pi3x gpu "$g6/depth" ', 1),
+        ('stamp depth18-moge gpu "$g18/depth" ', 0),
+        ('stamp depth18-pi3x gpu "$g18/depth" ', 1),
+    ):
+        text = _once(text, f"{prefix}{slot} ", f"{prefix}{devices[slot]} ")
+    for slot, group in enumerate(("matches7", "matches8")):
+        text = _once(
+            text,
+            f'stamp {group} bash geometry/match.sh "$t" {slot} ',
+            f'stamp {group} bash geometry/{match_script} "$t" {devices[slot]} ',
+        )
+    text = _once(
+        text,
+        '  stamp retry bash base/run.sh "$t" retry 0\n',
+        f'  sleep 2\n  stamp retry bash base/{retry_script} "$t" retry {retry}\n',
+    )
+    for stage, folder in (("bridge", "bridge"), ("solve", "lineage")):
+        text = _once(
+            text,
+            f'stamp {stage} bash {folder}/run.sh "$t" 0 1\n',
+            f'stamp {stage} bash {folder}/parallel.sh "$t" {first} {second}\n',
+        )
+    # Avoid a concurrent peak on hosts staging 1080p tracks in tmpfs.
+    return _once(
+        text,
+        "\npaired match7 match8\n",
+        f"""
+if (( $(awk '/^MemAvailable:/{{print $2}}' /proc/meminfo) >= 167772160 )); then
+  {lanes}paired match7 match8
+else
+  match7
+  match8
+fi
+""",
+    )
+
+
+def resume_command(code: Path, trial: str, completed: tuple[str, ...]) -> list[str]:
+    """Reuse a restored trial and skip only caller-verified front scenes."""
+    if not set(completed).issubset(g49_parallel.SCENES):
+        raise ValueError("Unknown completed front scene")
+    script = (code / "parallel_predict.sh").read_text()
+    directory = f"{bundle.DRIVER}/$trial"
+    script = _once(
+        script,
+        f'[[ ! -e {directory} ]] || {{ echo "Trial directory already exists"; exit 2; }}',
+        f'[[ -d {directory} ]] || {{ echo "Missing restored trial directory"; exit 2; }}',
+    )
+    script = _once(script, 'mkdir "$trial"\n', "")
+    if set(completed) == set(g49_parallel.SCENES):
+        script = _between(
+            script,
+            "/opt/sam3d/bin/python -B g49_parallel.py --gpus ",
+            "bash parallel_after.sh",
+            "",
+        )
+    elif completed:
+        script = _once(
+            script, " --jobs ", f" --completed {' '.join(completed)} --jobs "
+        )
+    return ["bash", "-c", script, "parallel_predict.sh", trial]
 
 
 def install(code: Path, gpus: str, batch_size: int | None = None) -> dict[str, str]:
     """Schedule the same sealed workers, with one writer per scene or object."""
     pairs = g49_parallel._pairs(gpus)
     devices = gpus.split(",")
-    first, second = devices[:2]
-    retry = devices[2 % len(devices)]
     driver = code / bundle.DRIVER
     queue = driver / "g49_parallel.py"
-    shutil.copyfile(Path(g49_parallel.__file__), queue)
     command = f"/opt/sam3d/bin/python -B g49_parallel.py --gpus {gpus}"
     predict = (code / "predict.sh").read_text()
-    predict = predict.replace("for gpu in 0 1;", f"for gpu in {' '.join(devices)};")
+    predict = _once(predict, "for gpu in 0 1;", f"for gpu in {' '.join(devices)};")
     predict = _between(
         predict,
         "for scene in multi_obj_ball",
         "bash run_after.sh",
-        f'{command} --trial "$trial" --jobs {len(pairs)}',
-    ).replace("bash run_after.sh", "bash parallel_after.sh")
+        f'{command} --trial "$trial" --jobs {len(pairs)}\n',
+    )
+    predict = _once(predict, "bash run_after.sh", "bash parallel_after.sh")
 
-    after = (driver / "run_after.sh").read_text()
-    # Completion proposals read only the verified foundation and bottle records.
-    # Dispatch them before the large geometry arrays occupy the host's RAM.
-    proposals = after[after.index("pro7(){") : after.index('wait "$cpupid"')]
-    after = after.replace(proposals, "")
-    before = after.index("match7(){")
-    after = (
-        after[:before]
-        + (
-            f'stamp completion-shards {command} --trial "$t" --stage proposals\n'
-            + proposals[proposals.index("stamp g06-verify") :]
-        )
-        + after[before:]
+    after = _after_script(
+        (driver / "run_after.sh").read_text(), command, devices, batch_size is not None
     )
-    after = _between(
-        after,
-        "anc7(){",
-        "stamp anchor-verify",
-        f'stamp anchor-shards {command} --trial "$t" --stage anchors',
-    )
-    after = after.replace("bash bridge/run.sh", "bash bridge/parallel.sh")
-    after = after.replace("bash lineage/run.sh", "bash lineage/parallel.sh")
-    after = after.replace("retry 0", "retry " + retry)
-    after = after.replace("stamp retry ", "sleep 2\n  stamp retry ")
-    # High-resolution matching can retain several entire 1080p tracks per
-    # worker. Avoid a concurrent peak on hosts staging inputs in tmpfs.
-    after = after.replace(
-        "paired match7 match8",
-        """if (( $(awk '/^MemAvailable:/{print $2}' /proc/meminfo) >= 167772160 )); then
-  paired match7 match8
-else
-  match7
-  match8
-fi""",
-    )
-    for old in ("0", "1"):
-        for key in (
-            '"$t" ',
-            '"$T" ',
-            '/geometry" ',
-            '/match" ',
-            '/depth" ',
-            "bottle ",
-            "book ",
-        ):
-            after = after.replace(key + old, key + "GPU" + old)
-    after = after.replace("GPU0", first).replace("GPU1", second)
-    after = after.replace(f'"$t" {first} 1\n', f'"$t" {first} {second}\n')
     bridge = _between(
         (driver / "bridge/run.sh").read_text(),
         "lane() {",
         '"$P" -Bu bridge/build.py',
-        f'{command} --trial "$trial" --stage raw-match',
+        f'{command} --trial "$trial" --stage raw-match\n',
     )
     solve = _between(
         (driver / "lineage/run.sh").read_text(),
         "lane() {",
         "step check-code",
-        "pair() {\n    " + command + ' --trial "$trial" --stage "$1"\n}',
+        "pair() {\n    " + command + ' --trial "$trial" --stage "$1"\n}\n',
     )
     files = {
         code / "parallel_predict.sh": predict,
-        driver / "bridge/parallel.sh": bridge.replace(
-            "bridge/build.py", "bridge/parallel_build.py"
+        driver / "bridge/parallel.sh": _once(
+            bridge, '"$P" -Bu bridge/build.py', '"$P" -Bu bridge/parallel_build.py'
         ),
         driver / "bridge/parallel_build.py": _bridge_builder(driver),
         driver / "lineage/parallel.sh": solve,
@@ -196,16 +271,7 @@ fi""",
     }
     if batch_size is not None:
         files.update(_resident_files(driver, devices, batch_size))
-        files[driver / "parallel_after.sh"] = (
-            after.replace("bash geometry/match.sh", "bash geometry/parallel_match.sh")
-            .replace(
-                "  paired match7 match8", "  COG4D_MATCH_LANES=2 paired match7 match8"
-            )
-            .replace(
-                "stamp retry bash base/run.sh",
-                "stamp retry bash base/parallel_retry.sh",
-            )
-        )
+    shutil.copyfile(Path(g49_parallel.__file__), queue)
     for path, content in files.items():
         temp = path.with_suffix(".tmp")
         temp.write_text(content)

@@ -15,16 +15,16 @@ shared scale and a sequence of poses for each object.
 
 | Step | Implementation |
 | --- | --- |
-| RGB preparation, prompts and completion | [Input driver](workers/goal50_20261216/raw/start.sh), [prompts](workers/round3/source_map), [frontend](workers/round3/src/cog4d) |
+| RGB inputs, prompts and reference frames | [Frame hashes](frames.json), [prompts](workers/round3/source_map), [view selection](workers/round3/src/cog4d/decomposition/reference_selection.py) |
 | Rendered views and correspondence lifting | [Correspondence code](workers/round3/src/cog4d/correspondence) |
 | Shared-scale trajectory estimation | [Optimizer](workers/round3/src/cog4d/grounding/optimizer.py) |
-| Fixed reference frames, candidate routes and track recovery | [Anchors](workers/goal50_20261216/raw/anchors.py), [candidate table](workers/goal50_20261216/lineage/edges.json), [downstream stages](workers/goal50_20261216/lineage/downstream.py) |
-| Full execution order | [Trial launcher](workers/predict.sh), [geometry, matching and fitting](workers/goal50_20261216/run_after.sh) |
+| Candidate routes and track recovery | [Candidate table](workers/goal50_20261216/lineage/edges.json), [full worker sources](https://github.com/yanglei18/COG4D/tree/89d51a7b16ac929b5d3ce5004391e9da972e476f/multi_object/goal50_20261216) |
+| Execution order and GPU scheduling | [Launcher](../src/cog4d/runtime/g49.py), [scheduler](../src/cog4d/runtime/g49_schedule.py) |
+| Scoring saved predictions | [Evaluator](../benchmark/evaluate.py), [OA and SG computation](workers/goal50_20261216/evaluation/score.py) |
 
-The [worker sources](workers) match the snapshot bundled with COG4D. Each
-stage uses specific modules and wheels, so the directory names stay fixed.
-The [launcher](../scripts/run_multi_object.sh) loads the bundled copy. Follow
-the [environment guide](../docs/environment.md) to install the dependencies.
+The launcher extracts the [complete worker snapshot](../docs/multi-object.md#frozen-code-and-worker-compatibility)
+into each new run directory. The smaller [workers](workers) tree contains the
+key source files for reading and the files needed to score saved predictions.
 
 The [two repeat runs](../benchmark/README.md) use the same prompts, reference
 frame choices and candidate routes. Both start from RGB with seed 0 and use
@@ -40,4 +40,6 @@ python3 multi_object/check.py
 ```
 
 This checks the source files, input manifests and generated solver scripts.
+To inspect all stages offline, run `python3 multi_object/check.py --extract outputs/source`
+with a new destination. Start with `outputs/source/multi_object/predict.sh`.
 To check your RGB files and renderer as well, run the [preflight](../docs/multi-object.md#run).

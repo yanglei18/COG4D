@@ -19,7 +19,9 @@ export SENSOR=/path/to/multi_cam_dataset
 
 The directory should contain `ball/unpacked/unpack_cam_1_sync/color/00000.png`.
 Allow about **160 GiB of working space per run** in addition to the models and
-dataset. You can replace the output paths below with absolute paths on another
+dataset. Use a filesystem that supports hard links. The launcher releases
+scratch files as trials finish, so final output size is smaller than peak
+disk usage. You can replace the output paths below with absolute paths on another
 disk. If you chose [custom storage](environment.md#storage), set those paths
 again when opening a new shell.
 
@@ -44,6 +46,38 @@ all 991 input images. CUDA inference starts with `predict` or `evaluate`.
 The latter checks the evaluation data before reconstruction and scores the
 predictions afterwards. If you already ran `predict`, you can
 [score the saved predictions](data.md#score-saved-predictions) directly.
+
+### Resume an interrupted run
+
+After the previous process has stopped, repeat your original `predict` or
+`evaluate` command with `--resume`. For the example above, run
+
+```bash
+bash scripts/run_multi_object.sh evaluate outputs/scored --resume
+```
+
+Use the same release, input paths, environment, GPU order, batch size, trial
+range and `--keep-intermediates` setting. The launcher checks the run manifest, worker and backend sources,
+renderer, model hashes and RGB inputs before reusing results. A new run still
+requires an empty destination path that does not yet exist.
+
+| Where the run stopped | What resumes |
+| --- | --- |
+| RGB processing or an intermediate stage | Reuse sequences with verified foundation manifests. Run the remaining sequences and rebuild later stages. |
+| Final matching, before trajectory assembly | Recheck existing matches and fits with the original solver. Retry unfinished matching slots. |
+| Scoring | Check completed prediction manifests and meshes. Repeat incomplete scoring and validate existing scores before including them in the summary. |
+
+Keep the private `.work/` directory intact while a run is unfinished. The
+launcher verifies and publishes each trial before releasing its scratch files.
+If scoring stops, `--resume` can score the published predictions without
+running the models again. After a successful run, the launcher removes
+`.work/`, including partial attempts saved there during recovery. For a
+finished `predict` run, use [the separate scoring command](#evaluation).
+
+To inspect intermediate point maps, masks and matching candidates, start a
+debug run with `bash scripts/run_multi_object.sh predict outputs/debug --keep-intermediates`.
+This keeps the original worker layout, including `round3/` under each trial
+and `.interrupted/` under the run directory if a recovery was needed.
 
 ### Runtime
 
@@ -79,9 +113,18 @@ The available trial labels are `r1`, `r2` and `r3`.
 
 ## Read the results
 
+For a default run, open `multi_object/*/r1/sequences/<sequence>/` inside the
+output directory. Each entry in `trajectories.json` gives the mesh path
+relative to that folder and the poses indexed by frame. `camera.json` stores
+camera-to-world transforms, frame IDs, timestamps and image resolutions.
+`background.ply` contains the observed environment with RGB colors.
+Mesh files share storage with the evaluator inputs. Copy a mesh before editing it.
+
 | File | Contents |
 | --- | --- |
 | `manifest.json` | Input paths, seed, devices, model hashes and renderer version |
+| `completed.json` | Completion receipt for a default run |
+| `multi_object/*/r1/outputs.json` | Sequence index and checksums for the default export |
 | `multi_object/*/r1/fixed_R.json` | Mesh paths and per-frame poses for the first trial |
 | `multi_object/*/r1/evaluation/scores.json` | Scores for each object and frame after evaluation |
 | `summary.json` | Sequence scores, failure counts and averages from `evaluate`, with sample standard deviations for multiple trials |
@@ -92,7 +135,8 @@ To locate the meshes and poses for every completed trial, run
 find outputs/predictions/multi_object -name fixed_R.json
 ```
 
-If a stage stops, check the logs in its trial directory. When a mesh
+During prediction, look in `.work/multi_object/*/r1/steps/` for stage logs.
+Completed trials keep `predictions.log` and `steps/*.log`. When a mesh
 refinement fails the held-out improvement test, the parallel driver checks
 both input hashes, retains the original mesh and records the decision in
 `steps/bridge.log`. Missing or corrupt inputs stop the run.
@@ -113,8 +157,9 @@ The paper used different reference surfaces.
 python scripts/verify_release.py
 ```
 
-This checks the [package files](../results/multi-object/8-gpu/source.json),
-worker archive and all 1,939 object-frame IDs. It recomputes F-scores from
+This checks the [original package inventory](../results/multi-object/8-gpu/source.json)
+with [separate pins for the updated launcher](../configs/multi-object/runtime-updates.json),
+the worker archive and all 1,939 object-frame IDs. It recomputes F-scores from
 [precision and recall](../results/multi-object/8-gpu/rows.json) and checks
 207 comparisons with [two earlier runs](../benchmark/README.md).
 To compare the code in a local build as well, add `--wheel /path/to/cog4d.whl`.

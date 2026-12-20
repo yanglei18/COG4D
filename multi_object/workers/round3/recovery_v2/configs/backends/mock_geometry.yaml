@@ -1,9 +1,0 @@
-name: mock
-kind: geometry
-source_root: null
-source_commit: cog4d_mock_v1
-checkpoint_path: null
-checkpoint_sha256: null
-device: cpu
-dtype: float32
-options: {}

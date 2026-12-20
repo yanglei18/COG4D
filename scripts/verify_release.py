@@ -5,14 +5,18 @@ import csv
 import gzip
 import hashlib
 import json
-from math import isclose
-from pathlib import Path
 import runpy
 import zipfile
-
+from math import isclose
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/multi-object/8-gpu"
+RUNTIME_UPDATES = {
+    f"cog4d/runtime/{module}.py" for module in
+    ("g49", "g49_bundle", "g49_match", "g49_outputs", "g49_parallel", "g49_resume",
+     "g49_scenes", "g49_schedule", "reconstruct")
+}
 
 
 def require(ok, message):
@@ -30,6 +34,12 @@ def verify_sources(wheel):
         parent = ROOT / "configs/multi-object" if name == "weights.json" else RESULTS
         check_bytes((parent / name).read_bytes(), expected, name)
     files = json.loads((RESULTS / "source.json").read_bytes())["files"]
+    # Keep the historical source record immutable. Only these launcher files
+    # have separate release pins. Workers and numerical code keep the originals.
+    updates = json.loads((ROOT / "configs/multi-object/runtime-updates.json").read_bytes())
+    require(updates["base"] == frozen["sha256"]["source.json"], "Unexpected source baseline")
+    require(set(updates["files"]) == RUNTIME_UPDATES, "Unexpected runtime updates")
+    files.update(updates["files"])
     for name, expected in files.items():
         check_bytes((ROOT / "src" / name).read_bytes(), expected, name)
     archive = ROOT / "src/cog4d/runtime/g49-a.tar.gz"
@@ -40,7 +50,7 @@ def verify_sources(wheel):
             require(names == set(files), "Unexpected package file list")
             for name, expected in files.items():
                 check_bytes(package.read(name), expected, name)
-    print(f"Verified {len(files)} frozen package files and the worker archive.")
+    print(f"Verified {len(files)} package files including {len(RUNTIME_UPDATES)} runtime updates and the frozen worker archive.")
 
 
 def checked_groups(report, folder):

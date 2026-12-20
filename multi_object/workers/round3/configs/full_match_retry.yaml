@@ -1,7 +1,0 @@
-# A second batch is allowed only for observations with no usable hypothesis.
-defaults:
-  - full_support_recovery
-  - _self_
-
-pipeline:
-  retry_failed_matching: true

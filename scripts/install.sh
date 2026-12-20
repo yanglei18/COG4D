@@ -120,16 +120,15 @@ done
 
 install_worker() {
     local worker=$1 index=$2
-    shift 2
     "$uv" pip install --python "$root/$worker/bin/python" \
         --index "https://download.pytorch.org/whl/$index" --index-strategy unsafe-first-match \
-        -c "$cfg/installed/$worker.txt" -r "$cfg/$worker.txt" pip wheel "$@"
+        -r "$cfg/$worker.txt" pip wheel
 }
 
 echo "Installing geometry and matching dependencies"
 install_worker main cu124
 echo "Installing segmentation and completion dependencies"
-install_worker sam3d cu121 torchaudio==2.5.1+cu121
+install_worker sam3d cu121
 "$uv" pip install --python "$sam/bin/python" --no-deps \
     'git+https://github.com/microsoft/MoGe.git@a8c37341bc0325ca99b9d57981cc3bb2bd3e255b'
 

@@ -1,8 +1,0 @@
-# Keep attention and camera estimation on the whole video.
-defaults:
-  - full_reproducible_completion
-  - _self_
-
-geometry:
-  options:
-    head_batch_size: 12

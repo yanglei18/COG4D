@@ -1,8 +1,0 @@
-# Paper candidate updates use per-observation current-state argmin.
-# Dataset-specific evaluation protocols are selected separately at evaluate-full.
-defaults:
-  - full_real
-  - _self_
-
-grounding:
-  selection_algorithm: direct_current_state_argmin_v1

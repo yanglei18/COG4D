@@ -1,0 +1,30 @@
+name: CPU regression
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Verify frozen workers and shell syntax
+        run: |
+          python multi_object/check.py --extract "$RUNNER_TEMP/snapshot"
+          find scripts "$RUNNER_TEMP/snapshot/multi_object" -name '*.sh' -print0 | xargs -0 -n 1 bash -n
+      - name: Build and install the wheel with development dependencies
+        run: |
+          python -m pip wheel --no-deps --wheel-dir dist .
+          wheel=(dist/cog4d-*.whl)
+          python -m pip install "${wheel[0]}[dev]"
+      - run: cog4d --help
+      - run: python -m pytest -q tests
+      - name: Exercise the solver used by the frozen workers
+        run: PYTHONPATH="$RUNNER_TEMP/snapshot/multi_object/round3/src" python -m pytest -q tests/unit/test_grounding_regression.py
+      - run: python -m unittest discover -s benchmark
+      - run: python scripts/verify_release.py --wheel dist/cog4d-*.whl

@@ -127,6 +127,7 @@ def test_preserve_frozen_sources_and_gates(tmp_path: Path) -> None:
     assert after.index("stamp g14-prepare") < after.index("--stage proposals")
     assert after.index("--stage proposals") < after.index("stamp g06-verify")
     assert after.index("stamp g14-verify") < after.index("stamp geometry")
+    assert after.index('wait "$cpupid"') < after.index("--stage release-pairs") < after.index("stamp geometry")
     assert after.index("--stage anchors") < after.index("stamp anchor-verify")
     solve = (root / "lineage/parallel.sh").read_text()
     assert "step swap\nstep check\npair match direct\nstep path\nstep finish" in solve

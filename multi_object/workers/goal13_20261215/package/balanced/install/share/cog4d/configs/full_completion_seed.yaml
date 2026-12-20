@@ -1,8 +1,0 @@
-# Same matching domain as full_support_recovery. The render scale only
-# initializes the continuous state, never constrains its subsequent updates.
-defaults:
-  - full_support_recovery
-  - _self_
-
-grounding:
-  selection_algorithm: direct_completion_seed_v1

@@ -1,7 +1,0 @@
-# Use existing owned matching support only if the track has no strict reference.
-defaults:
-  - full_low_memory
-  - _self_
-
-pipeline:
-  reference_fallback: true

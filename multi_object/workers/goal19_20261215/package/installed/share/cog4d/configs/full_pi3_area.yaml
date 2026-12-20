@@ -1,9 +1,0 @@
-# Select a SAM 3D input by finite positive XYZ support in the raw mask.
-# Matching keeps its own confidence threshold and owned-mask recovery.
-defaults:
-  - full_pi3_recovery
-  - _self_
-
-pipeline:
-  reference_policy: sam4d_compat
-  reference_fallback: false

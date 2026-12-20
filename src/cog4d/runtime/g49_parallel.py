@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -163,7 +165,7 @@ def _stop(children: list[subprocess.Popen[bytes]]) -> None:
         child.wait()
 
 
-def run(trial: Path, gpus: str, jobs: int) -> int:
+def run(trial: Path, gpus: str, jobs: int, completed: tuple[str, ...] = ()) -> int:
     if not trial.is_dir():
         raise ValueError(f"Expected an existing trial directory: {trial}")
     free = deque(_pairs(gpus))
@@ -176,7 +178,7 @@ def run(trial: Path, gpus: str, jobs: int) -> int:
     print(
         f"G49-A MemAvailable={initial / GIB:.1f} GiB, slots={max(0, limit)}", flush=True
     )
-    pending = deque(SCENES)
+    pending = deque(scene for scene in SCENES if scene not in completed)
     idle_retries = 0
     running: dict[subprocess.Popen[bytes], tuple[str, tuple[str, str]]] = {}
     interrupted = 0
@@ -232,18 +234,62 @@ def run(trial: Path, gpus: str, jobs: int) -> int:
             signal.signal(sig, handler)
 
 
+def release_pairs(trial: Path) -> None:
+    """Release front-end matches after their last consumer (base poses)."""
+    if os.environ.get("COG4D_KEEP_INTERMEDIATES") != "0":
+        return
+    if trial.name not in ("r1", "r2", "r3") or trial.is_symlink():
+        raise ValueError("Invalid match workspace")
+    trial = trial.resolve(strict=True)
+    if not (trial.parent.parent / ".compact").is_file():
+        raise ValueError("Missing compact run marker")
+    for step in ("matches7", "matches8", "retry", "poses", "scale"):
+        receipt = trial / "steps" / f"{step}.ok"
+        if (
+            receipt.resolve() != receipt
+            or not receipt.is_file()
+            or not receipt.stat().st_size
+        ):
+            raise ValueError(f"Missing match consumer receipt: {step}")
+    # geometry/match.sh links the same tree into both locations. The later
+    # lift stage still needs its own, separate observation pixels.
+    scenes = json.loads((trial / "round3/seven.json").read_bytes())["scenes"]
+    bases = [trial / "round5/shape/bottle"]
+    for scene in SCENES:
+        name = scenes[scene]["run"]
+        if not name.startswith(scene + "_") or Path(name).name != name:
+            raise ValueError(f"Unexpected match folder: {name}")
+        bases.append(trial / "round3/runs" / name)
+    folders = [
+        base / part / "correspondences"
+        for base in bases
+        for part in ("run", "full/run")
+    ]
+    if any(path.resolve() != path for path in folders):
+        raise ValueError("Unsafe correspondence directory")
+    for path in folders:
+        if path.is_dir():
+            shutil.rmtree(path)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--trial", required=True, choices=("r1", "r2", "r3"))
     parser.add_argument("--gpus", required=True)
     parser.add_argument("--jobs", type=int, default=1)
+    parser.add_argument("--completed", nargs="+", choices=SCENES, default=())
     parser.add_argument(
-        "--stage", choices=("front", "proposals", "anchors", *FITS), default="front"
+        "--stage",
+        choices=("front", "proposals", "anchors", "release-pairs", *FITS),
+        default="front",
     )
     args = parser.parse_args()
     try:
         if args.stage == "front":
-            return run(Path(args.trial), args.gpus, args.jobs)
+            return run(Path(args.trial), args.gpus, args.jobs, tuple(args.completed))
+        if args.stage == "release-pairs":
+            release_pairs(Path(args.trial))
+            return 0
         dispatch(Path(args.trial), args.gpus, args.stage)
         return 0
     except (OSError, RuntimeError, ValueError) as exc:

@@ -1,7 +1,0 @@
-# Keep the weighted solve. Use the render center only for narrow 3D support.
-defaults:
-  - full_weighted_recovery
-  - _self_
-
-grounding:
-  selection_algorithm: direct_completion_axis_v1

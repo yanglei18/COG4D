@@ -1,7 +1,0 @@
-# Experimental solver. Keep the paper profile as the frozen baseline.
-defaults:
-  - full_paper_real
-  - _self_
-
-grounding:
-  selection_algorithm: direct_motion_seed_v2

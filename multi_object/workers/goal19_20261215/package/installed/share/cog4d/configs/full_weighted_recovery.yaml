@@ -1,7 +1,0 @@
-# Weight both sparse passes by per-frame effective match support.
-defaults:
-  - full_balanced_recovery
-  - _self_
-
-grounding:
-  selection_algorithm: direct_completion_support_v1

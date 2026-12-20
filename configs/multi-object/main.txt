@@ -1,25 +1,26 @@
-# Python 3.11. Install the cu124 PyTorch wheels first.
-torch==2.6.0+cu124
-torchvision==0.21.0+cu124
-numpy==1.24.4
-scipy==1.10.1
-Pillow==9.5.0
-opencv-python==4.11.0.86
-scikit-learn==1.2.2
-scikit-image==0.20.0
+# Python 3.11, cu124. Resolve direct dependencies against the recorded environment.
+-c installed/main.txt
+torch
+torchvision
+numpy
+scipy
+Pillow
+opencv-python
+scikit-learn
+scikit-image
 matplotlib>=3.6,<3.9
-hydra-core==1.3.2
-omegaconf==2.3.0
-einops==0.8.2
-huggingface-hub==0.35.3
-safetensors==0.6.2
-trimesh==4.8.1
-plyfile==1.1.2
-roma==1.5.6
-imageio==2.31.1
-tqdm==4.65.0
-loguru==0.7.3
-psutil==5.9.0
-PyYAML==6.0.2
-tensorboard==2.19.0
+hydra-core
+omegaconf
+einops
+huggingface-hub
+safetensors
+trimesh
+plyfile
+roma
+imageio
+tqdm
+loguru
+psutil
+PyYAML
+tensorboard
 utils3d @ git+https://github.com/EasternJournalist/utils3d.git@3fab839f0be9931dac7c8488eb0e1600c236e183

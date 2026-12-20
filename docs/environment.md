@@ -40,7 +40,8 @@ export WORK=/absolute/path/to/cog4d-run
 | `SENSOR` | Path you supply to the [original dataset](data.md#download-multi-object) |
 
 Allow about 31 GB for model weights, 27 GB for the Hugging Face cache and
-160 GiB per reconstruction. Conda, the GPU libraries, compilation and package
+160 GiB of temporary working space for reconstruction. Place outputs on
+a filesystem that supports hard links. Conda, the GPU libraries, compilation and package
 caches need additional space. Changing `WORK` leaves the Conda environment
 and caches in their own locations.
 
@@ -110,7 +111,10 @@ python -m pip install '.[dev]'
 python -m pytest -q tests
 python -m unittest discover -s benchmark
 python multi_object/check.py
+python scripts/verify_release.py
 ```
 
-These checks cover scheduling, the history-mesh fallback, MASt3R workers,
-the score aggregator and the frozen driver files. They do not run GPU inference.
+The [CPU workflow](../.github/workflows/cpu.yml) runs on pushes and pull
+requests. It also builds the wheel, installs the CLI and compares the packaged
+files with the release manifest. These tests use synthetic inputs and saved
+scores. They require no model weights or Multi-Object download.

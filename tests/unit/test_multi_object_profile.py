@@ -86,6 +86,41 @@ for func in (run_pi3x_long_sequence, to_pytorch3d_coords, resize_pointmap,
     )
 
 
+def test_weights_verify_full_inventory_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code = g49_bundle.extract(tmp_path / "new")
+    manifest = Path(__file__).resolve().parents[2] / "configs/multi-object/weights.json"
+    pins = json.loads(manifest.read_text())
+    assert len(pins) == 19
+    for name in pins:
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"sample")
+    seen = []
+
+    def digest(path: Path) -> str:
+        name = path.relative_to(tmp_path).as_posix()
+        seen.append(name)
+        return pins[name]
+
+    monkeypatch.setattr(g49_bundle, "digest", digest)
+    assert g49._weights(code, tmp_path, manifest) == pins
+    assert sorted(seen) == sorted(pins)
+    assert g49._weights(code, tmp_path) == pins
+    bad = tmp_path / "bad.json"
+    for keys in ({}, {**pins, "extra": "sha"}):
+        bad.write_text(json.dumps(keys))
+        with pytest.raises(ValueError, match="file list"):
+            g49._weights(code, tmp_path, bad)
+    pins["sam3/sam3.pt"] = "0" * 64
+    with pytest.raises(ValueError, match="SHA-256 mismatch: sam3/sam3.pt"):
+        g49._weights(code, tmp_path, manifest)
+    (tmp_path / "sam3/sam3.pt").write_bytes(b"")
+    with pytest.raises(FileNotFoundError, match="empty model"):
+        g49._weights(code, tmp_path, manifest)
+
+
 def test_corrupt_bundle_stops_before_extract(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -120,6 +155,7 @@ def test_profile_starts_each_trial_from_rgb_without_reference_mount(
         str(root),
         "--profile",
         "g49-a",
+        "--keep-intermediates",
         "--backends",
         str(sources),
         "--weights",
@@ -146,7 +182,7 @@ def test_profile_starts_each_trial_from_rgb_without_reference_mount(
     monkeypatch.setattr(g49_bundle, "digest", lambda _: "sha")
     monkeypatch.setattr(g49, "_weights", lambda *_: {})
     monkeypatch.setattr(subprocess, "run", record)
-    monkeypatch.setattr(g49, "summarize", lambda scores, _: {"mean": len(scores)})
+    monkeypatch.setattr(g49, "summarize", lambda scores, _, **kw: {"mean": len(scores)})
     assert args.handler(args) == 0
     assert len(operations) == 8
     assert [cmd[-1] for cmd in operations[2::2]] == ["r1", "r2", "r3"]

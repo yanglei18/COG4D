@@ -1,11 +1,10 @@
 """Check both public launchers without downloading models or starting GPU jobs."""
 
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import pytest
-
 
 SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 LAUNCHERS = ("run_multi_object.sh", "run_g49_a.sh")
@@ -23,7 +22,7 @@ def test_installer_requires_cog4d_conda_env(tmp_path: Path, prefix: str | None) 
             (tmp_path / prefix).mkdir()
     result = subprocess.run(
         ["bash", str(SCRIPTS / "install.sh")], cwd=tmp_path, env=env,
-        text=True, capture_output=True,
+        text=True, capture_output=True, check=False,
     )
     assert result.returncode == 1
     assert "conda activate cog4d" in result.stderr
@@ -75,10 +74,9 @@ def test_multi_object_launcher(
     expected += [
         "python", str(SCRIPTS / "setup_backends.py"),
         "--backends", env["BACKENDS"], "--weights", env["WEIGHTS"], "--check-only",
-        "python", str(SCRIPTS / "download_models.py"),
-        "--weights", env["WEIGHTS"], "--check-only",
         "cog4d", "reconstruct", env["SENSOR"], output, "--profile", "g49-a",
         "--backends", env["BACKENDS"], "--weights", env["WEIGHTS"],
+        "--weights-manifest", str(SCRIPTS / "../configs/multi-object/weights.json"),
         "--main-env", env["MAIN"], "--sam3d-env", env["SAM3D"],
         "--gpus", devices, "--mast3r-batch-size", batch, *repeats,
     ]
@@ -94,21 +92,43 @@ def test_multi_object_launcher(
         assert result.stdout.splitlines() == expected
 
 
+@pytest.mark.parametrize("mode", ["predict", "evaluate"])
+def test_resume_is_explicit(tmp_path: Path, installed: dict[str, str], mode: str) -> None:
+    output = tmp_path / "interrupted run"
+    output.mkdir()
+    (tmp_path / "cog4d-run/multi-object-eval").mkdir(parents=True)
+    cmd = ["bash", str(SCRIPTS / LAUNCHERS[0]), mode, str(output)]
+
+    def launch(*flags):
+        return subprocess.run([*cmd, *flags], env=installed, text=True, capture_output=True, check=False)
+
+    assert "manifest.json" in launch("--resume").stderr
+    (output / "manifest.json").write_text("{}")
+    assert "new output directory" in launch().stderr
+    result = launch("--resume", "--gpus", "2,3")
+    assert result.returncode == 0
+    assert result.stdout.splitlines().count("--resume") == 1
+    cmd[2] = "check"
+    assert launch("--resume").returncode == 2
+    cmd[2] = "score"
+    assert launch("--resume").returncode == 2
+
+
 @pytest.mark.parametrize("options", [["--gpus"], ["--profile", "unknown"]])
 def test_launcher_rejects_missing_or_unknown_options(tmp_path: Path, options: list[str]) -> None:
     result = subprocess.run(
         ["bash", str(SCRIPTS / LAUNCHERS[0]), "predict", str(tmp_path / "out"), *options],
-        text=True, capture_output=True,
+        text=True, capture_output=True, check=False,
     )
     assert result.returncode == 2
     assert "Usage:" in result.stderr
 
 
 def test_missing_evaluation_data_points_to_public_variable(tmp_path: Path) -> None:
-    env = dict(PATH=os.environ["PATH"], HOME=str(tmp_path), SENSOR="rgb", MAIN="a", SAM3D="b")
+    env = {"PATH": os.environ["PATH"], "HOME": str(tmp_path), "SENSOR": "rgb", "MAIN": "a", "SAM3D": "b"}
     result = subprocess.run(
         ["bash", str(SCRIPTS / LAUNCHERS[0]), "evaluate", str(tmp_path / "output")],
-        env=env, text=True, capture_output=True,
+        env=env, text=True, capture_output=True, check=False,
     )
     assert result.returncode != 0
     assert "Set EVAL_DATA" in result.stderr
@@ -129,8 +149,8 @@ def installed(tmp_path: Path) -> dict[str, str]:
         shadow = tmp_path / name
         shadow.write_text("#!/bin/sh\nexit 99\n")
         shadow.chmod(0o755)
-    return dict(PATH=f"{tmp_path}:/usr/bin:/bin", HOME=str(tmp_path),
-                SENSOR="test RGB", CONDA_PREFIX=str(prefix))
+    return {"PATH": f"{tmp_path}:/usr/bin:/bin", "HOME": str(tmp_path),
+                "SENSOR": "test RGB", "CONDA_PREFIX": str(prefix)}
 
 
 @pytest.mark.parametrize("mode", ["check", "predict", "evaluate"])
@@ -145,12 +165,14 @@ def test_installed_defaults(tmp_path: Path, installed: dict[str, str], mode: str
     data = work / "multi-object-eval"
     if mode == "evaluate":
         data.mkdir(parents=True)
+    flags = ["--keep-intermediates"] if custom and mode != "check" else []
     for name in LAUNCHERS:
         result = subprocess.run(
-            ["bash", str(SCRIPTS / name), mode, str(tmp_path / "out")],
+            ["bash", str(SCRIPTS / name), mode, str(tmp_path / "out"), *flags],
             env=installed, text=True, capture_output=True, check=True,
         )
         args = result.stdout.splitlines()
+        assert args.count("--keep-intermediates") == len(flags)
         assert args[0] == str(prefix / "bin/python")
         assert args[args.index("reconstruct") - 1] == str(prefix / "bin/cog4d")
         assert args[args.index("--main-env") + 1] == str(prefix if custom else runtime / "main")
@@ -172,7 +194,7 @@ def test_incomplete_install(tmp_path: Path, installed: dict[str, str], missing: 
             path.unlink()
     result = subprocess.run(
         ["bash", str(SCRIPTS / LAUNCHERS[0]), "check", str(tmp_path / "out")],
-        env=installed, text=True, capture_output=True,
+        env=installed, text=True, capture_output=True, check=False,
     )
     assert result.returncode != 0
     assert not result.stdout
@@ -227,7 +249,7 @@ def test_score_rejects_ambiguous_results(tmp_path: Path, installed: dict[str, st
         (trial / "fixed_R.json").touch()
     result = subprocess.run(
         ["bash", str(SCRIPTS / LAUNCHERS[0]), "score", str(tmp_path)],
-        env=installed, text=True, capture_output=True,
+        env=installed, text=True, capture_output=True, check=False,
     )
     assert result.returncode == 2
     assert "Expected one completed trial" in result.stderr

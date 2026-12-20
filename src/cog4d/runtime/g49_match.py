@@ -10,8 +10,10 @@ import os
 import runpy
 import subprocess
 import sys
+import threading
 import time
-from contextlib import ExitStack
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
@@ -19,6 +21,73 @@ from types import MappingProxyType
 from typing import Any
 
 BACKEND_SHA256 = "3455b7ab5bcd0488de4dcb72d5a58b65d01679420f5443b90a8953a4eca8c5fd"
+
+
+def _shared_writer(write: Any, filename: str, dtype: str) -> Any:
+    from cog4d.io.artifacts import safe_artifact_path, sha256_file
+
+    # Each render thread emits all candidates for one observation in sequence.
+    # Keep only the last crop per thread, never a run-wide image cache.
+    local = threading.local()
+
+    def persist(root: Path, relative: str, value: Any) -> Any:
+        if not relative.endswith("/" + filename) or value.dtype.str != dtype:
+            return write(root, relative, value)
+        path = safe_artifact_path(root, relative)
+        if not path.parent.name.startswith("candidate_"):
+            return write(root, relative, value)
+        # NPY distinguishes C and Fortran order even for equal pixel values.
+        key = (
+            path.parent.parent,
+            value.shape,
+            value.flags.f_contiguous,
+            value.tobytes(),
+        )
+        if getattr(local, "key", None) == key:
+            source, artifact = local.previous
+            try:
+                if (
+                    not source.is_symlink()
+                    and not source.stat().st_mode & 0o222
+                    and sha256_file(source) == artifact.sha256
+                ):
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.hardlink_to(source)
+                    return replace(
+                        artifact, path=path.relative_to(root.resolve()).as_posix()
+                    )
+            except OSError:
+                # Existing targets, unavailable links or a removed source use
+                # the frozen writer's normal atomic replacement.
+                pass
+        artifact = write(root, relative, value)
+        local.key = None
+        try:
+            path.chmod(path.stat().st_mode & 0o444)
+        except OSError:
+            return artifact
+        local.key = key
+        local.previous = path, artifact
+        return artifact
+
+    return persist
+
+
+@contextmanager
+def _pair_io() -> Iterator[None]:
+    if os.environ.get("COG4D_KEEP_INTERMEDIATES") == "1":
+        yield
+        return
+    from cog4d.pipeline import correspondence_stage
+
+    stage: Any = correspondence_stage
+    png, array = stage.png_artifact, stage.array_artifact
+    try:
+        stage.png_artifact = _shared_writer(png, "observation.png", "|u1")
+        stage.array_artifact = _shared_writer(array, "observation_mask.npy", "|b1")
+        yield
+    finally:
+        stage.png_artifact, stage.array_artifact = png, array
 
 
 def _devices(primary: str, candidates: str, stack: ExitStack) -> list[str]:
@@ -43,7 +112,8 @@ def _devices(primary: str, candidates: str, stack: ExitStack) -> list[str]:
             break
         if gpu == primary:
             continue
-        lock = Path(f"/tmp/cog4d-multi-object-gpu{gpu}.lock").open("rb")
+        # Ownership passes to the caller's ExitStack only for usable cards.
+        lock = Path(f"/tmp/cog4d-multi-object-gpu{gpu}.lock").open("rb")  # noqa: SIM115
         try:
             try:
                 fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -146,7 +216,8 @@ def main() -> None:
     backend._match_request_shards = match
     backend.close = close
     try:
-        runpy.run_path(str(entry), run_name="__main__")
+        with _pair_io():
+            runpy.run_path(str(entry), run_name="__main__")
     finally:
         decoder.get_type_hints = resolve
         backend._match_request_shards = original

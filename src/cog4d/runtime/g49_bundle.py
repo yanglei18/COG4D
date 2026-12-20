@@ -112,6 +112,38 @@ def git(folder: Path, *args: str) -> str:
     ).strip()
 
 
+def _stage_dino(native: Path) -> None:
+    """Avoid Torch Hub's per-worker file:// checkpoint copy in the private tree."""
+    path = native / "sam-3d-objects/sam3d_objects/model/backbone/dit/embedder/dino.py"
+    if path.resolve(strict=True) != native.resolve() / path.relative_to(native):
+        raise ValueError("Refusing to modify a linked DINO backend")
+    source = path.read_text()
+    original = """                self.backbone = torch.hub.load(
+                    repo_or_dir=str(repo_path),
+                    model=dino_model,
+                    source="local",
+                    verbose=False,
+                    weights=str(weights_path),
+                    **backbone_kwargs,
+                )
+"""
+    if source.count("            try:\n" + original) != 1:
+        raise ValueError("Expected exactly one patched Multi-Object DINO loader")
+    # Prepopulate the exact cache entry used by load_state_dict_from_url.
+    # Leave the hub entry point and its deserialization policy untouched.
+    cache = """                if backbone_kwargs.get("pretrained", True):
+                    checkpoint = weights_path.resolve(strict=True)
+                    cached = Path(torch.hub.get_dir()) / "checkpoints" / checkpoint.name
+                    cached.parent.mkdir(parents=True, exist_ok=True)
+                    try:
+                        cached.symlink_to(checkpoint)
+                    except FileExistsError:
+                        if not cached.samefile(checkpoint):
+                            raise RuntimeError(f"Conflicting DINO cache entry: {cached}")
+"""
+    path.write_text(source.replace(original, cache + original))
+
+
 def stage_backends(root: Path, sources: Path) -> str:
     """Record the actual adapters and external code as a clean source tree."""
     for source in (*SOURCES, "mast3r/dust3r/dust3r/model.py"):
@@ -140,6 +172,7 @@ def stage_backends(root: Path, sources: Path) -> str:
                 "*.ckpt",
             ),
         )
+    _stage_dino(native)
     git(native, "init", "-q")
     git(native, "add", "-f", ".")
     git(native, "commit", "-qm", "COG4D runtime snapshot")

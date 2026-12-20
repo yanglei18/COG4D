@@ -61,6 +61,7 @@ def run_command(args: argparse.Namespace) -> int:
         for key in (
             "backends",
             "weights",
+            "weights_manifest",
             "main_env",
             "sam3d_env",
             "resources",
@@ -69,6 +70,8 @@ def run_command(args: argparse.Namespace) -> int:
             "mast3r_batch_size",
             "first_trial",
             "check_only",
+            "resume",
+            "keep_intermediates",
         )
     ):
         raise ValueError("Multi-Object options require --profile g49-a")
@@ -195,6 +198,7 @@ def add_parser(subparsers: Any) -> None:
         "--backends", type=Path, help="directory of upstream model repositories"
     )
     group.add_argument("--weights", type=Path, help="checkpoint directory")
+    group.add_argument("--weights-manifest", type=Path, help="expected model SHA-256 map")
     group.add_argument("--main-env", type=Path, help="main Python environment prefix")
     group.add_argument(
         "--sam3d-env", type=Path, help="SAM 3D Python environment prefix"
@@ -222,6 +226,11 @@ def add_parser(subparsers: Any) -> None:
         type=int,
         choices=(1, 2, 3),
         help="first fresh repeat label in a new output directory (default 1)",
+    )
+    group.add_argument("--resume", action="store_true", help="resume the same Multi-Object run")
+    group.add_argument(
+        "--keep-intermediates", action="store_true",
+        help="keep the Multi-Object worker tree and intermediate files for debugging",
     )
     group.add_argument(
         "--check-only",
