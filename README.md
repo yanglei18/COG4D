@@ -1,26 +1,37 @@
-# COG4D Reference A · Multi-Object v1
+# Multi-Object evaluation data v1.0
 
-This tag contains the evaluation resources for the [G49-A reproduction](https://github.com/yanglei18/COG4D/blob/main/docs/data.md#reference-a).
-The COG4D authors provide the derived annotations for research evaluation.
-This development reference differs from the original paper reference.
+Use these files to evaluate [COG4D](https://github.com/yanglei18/COG4D)
+on the seven Multi-Object sequences. Reconstruction uses camera 1 RGB.
+Scoring also requires the original [4DPM depth images](https://github.com/makezur/4D_PM#data)
+from all four cameras. We rebuilt the reference surfaces for this release,
+so they differ from those used in the paper.
 
-Use the extracted directory that contains this README as `REFERENCE_A`.
-Obtain the original [4DPM sensor data](https://github.com/makezur/4D_PM#data)
-separately. We thank the 4DPM authors for collecting and sharing Multi-Object.
-Their original RGB and depth images, model weights, other reference variants
-and reconstruction predictions are excluded from this download.
+## Getting started
 
-The frozen evaluator reads 1,939 object clouds, seven static anchors, 6,234
-binary masks for multi-object observations and 991 camera records. The
-point clouds have constant gray color. Only the camera poses, frame indices,
-pose file checksums and scale values needed by the evaluator are retained.
-All 1,939 scores and the alignment output matched the original evaluator
-files byte for byte when checked against the same frozen predictions.
+From the [code checkout](https://github.com/yanglei18/COG4D/tree/main),
+follow the [dataset guide](https://github.com/yanglei18/COG4D/blob/main/docs/data.md#evaluation-data)
+to set `WORK` and `SENSOR`. Then run
 
-The [code release](https://github.com/yanglei18/COG4D/tree/g49-a-8gpu-v1)
-includes `scripts/check_reference.py`. The accompanying `reference-a.json`
-lists byte counts and SHA-256 checksums for all 10,173 required files.
-It has SHA-256 `44ad5101d171d4056b9618cd2376e04d58391f351b049805ee185d500117cb24`.
-Keep this directory outside prediction inputs. Cite the COG4D and 4DPM
-papers when reporting results. The MIT license for COG4D software does
-not extend to the data.
+```bash
+export EVAL_DATA="$WORK/multi-object-eval"
+python scripts/download_reference.py --resources "$EVAL_DATA"
+python scripts/check_reference.py --resources "$EVAL_DATA" --sensor "$SENSOR"
+```
+
+If you already extracted this archive, set `EVAL_DATA` to the directory
+containing this README. The installer verifies the files in place.
+Keep the directory structure intact and store it outside the reconstruction inputs.
+
+## Contents
+
+The archive includes 1,939 object point clouds, seven static anchors,
+6,234 binary masks and 991 camera records, together with the metadata
+needed for scoring. The point clouds use constant gray. The camera records
+retain only the poses, frame indices, checksums and scale values needed by
+the evaluator. The file `multi-object-evaluation.json` lists the sizes and
+SHA-256 checksums of all 10,173 evaluation files.
+
+We provide these derived annotations for research evaluation. We thank the
+4DPM authors for collecting and sharing Multi-Object. Please cite COG4D and
+4DPM when reporting results. The COG4D software license does not extend to
+these data. Download the original RGB and depth images separately from 4DPM.
