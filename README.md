@@ -28,14 +28,13 @@
 **COG4D reconstructs moving objects from a single RGB video.** It estimates each object's complete 3D shape, including surfaces hidden from the camera, and tracks how that shape moves through the scene.
 
 <p align="center">
-  <a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4"><strong>▶ Watch the 30-second preview</strong></a> &nbsp;·&nbsp;
-  <a href="https://yanglei18.github.io/COG4D-project/?scene=box#explorer">Explore the box in 4D</a>
+  <a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4"><strong>▶ Preview (0:30)</strong></a> &nbsp;·&nbsp;
+  <a href="https://yanglei18.github.io/COG4D-project/?scene=box#explorer">Explore in 4D</a>
 </p>
 
 <a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4"><img src="assets/readme/preview.webp" width="100%" alt="Watch the 30-second preview. A gripper turns a box. Frame-by-frame estimates change from 0.93× to 1.11×, while COG4D keeps one scale throughout the turn."></a>
 
 <p align="center">
-  <a href="#explore-the-reconstructions">Demos</a> &nbsp;·&nbsp;
   <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
   <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
   <a href="#multi-object-results">Results</a> &nbsp;·&nbsp;
