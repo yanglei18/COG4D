@@ -81,12 +81,14 @@ We rebuilt the reference surfaces for this release, so they differ from those
 used in the paper. The [4DPM dataset](#download-multi-object) supplies the RGB
 and depth images. You only need the evaluation data to compute scores.
 
-Download and verify the files without signing in.
+From the repository root, use the same `cog4d` environment and `SENSOR` as for
+reconstruction. No sign-in is needed. The default location is
+`~/cog4d-run/multi-object-eval`. Set `EVAL_DATA` to use another directory.
 
 ```bash
-export EVAL_DATA="$WORK/multi-object-eval"
-python scripts/download_reference.py --resources "$EVAL_DATA"
-python scripts/check_reference.py --resources "$EVAL_DATA" --sensor "$SENSOR"
+conda activate cog4d
+python scripts/download_reference.py
+python scripts/check_reference.py
 ```
 
 The evaluation archive is about 147 MiB. Allow 600 MiB for download and extraction.
@@ -112,19 +114,20 @@ the evaluation data.
 
 ## Score saved predictions
 
-If you already ran `predict`, keep the output directory intact. Set `SENSOR`,
-`SAM3D` and [`EVAL_DATA`](#evaluation-data) in the same shell. Use the
-evaluator and renderer from your own reconstruction run.
+After `predict`, [download the evaluation data](#evaluation-data) and keep
+`SENSOR` set. Pass the output directory from your reconstruction to `score`.
 
 ```bash
-OUT="$WORK/predictions"
-"$SAM3D/bin/python" -B "$OUT/benchmark/evaluate.py" "$OUT"/multi_object/*/r1 \
-  --resources "$EVAL_DATA" --sensor "$SENSOR" --check-only
+bash scripts/run_multi_object.sh score outputs/predictions --check-only
+bash scripts/run_multi_object.sh score outputs/predictions
 ```
 
-The command checks the files without fitting geometry. Remove `--check-only`
-to compute the scores. For a repeated run, replace `r1` with the trial you want
-to score. The evaluator writes `evaluation/align.json` and
-`evaluation/scores.json` in that trial directory and refuses to overwrite
-previous results. The [combined run](multi-object.md#run) also produces a
-top-level `summary.json`.
+The first command checks the input files. The second scores the saved meshes
+and poses without rerunning the models. The launcher uses the evaluator from
+this checkout and selects the correct Python dependencies automatically.
+
+By default, `score` reads the first trial. Use `--trial 2` or `--trial 3` for
+a repeated run. The evaluator writes `evaluation/align.json` and
+`evaluation/scores.json` inside the trial directory and refuses to overwrite
+a previous evaluation. The [combined run](multi-object.md#run) also produces
+a top-level `summary.json`.

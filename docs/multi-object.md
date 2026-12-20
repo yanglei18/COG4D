@@ -8,38 +8,35 @@ for the code behind each step.
 
 ## Prepare the inputs
 
-Follow the [Linux environment guide](environment.md), download the
+Complete the [one-time installation](environment.md), download the
 [model weights](models.md) and extract [Multi-Object](data.md#download-multi-object).
-Use the same shell for setup and reconstruction. Allow about **160 GiB of
-working space per run**, separate from the models and dataset. Choose a new
-output directory on disk outside the source, environment and input trees.
+From the repository root, activate `cog4d` and set the path to the seven sequences.
 
-Set these variables to existing absolute paths.
+```bash
+conda activate cog4d
+export SENSOR=/path/to/multi_cam_dataset
+```
 
-| Variable | Contents |
-| --- | --- |
-| `SENSOR` | Multi-Object root with `<scene>/unpacked/unpack_cam_1_sync/color/00000.png` and subsequent frames |
-| `BACKENDS` | Independent source directories `Pi3`, `MoGe`, `sam3`, `sam-3d-objects`, and `mast3r` with its `dust3r` submodule |
-| `WEIGHTS` | [Model weights and DINOv2 sources](models.md) |
-| `MAIN` | Main Python environment prefix, containing `bin/python` |
-| `SAM3D` | SAM 3, SAM 3D and evaluation environment prefix, containing `bin/python` |
-| `EVAL_DATA` | [Multi-Object evaluation data](data.md#evaluation-data), required only for scoring |
+The directory should contain `ball/unpacked/unpack_cam_1_sync/color/00000.png`.
+Allow about **160 GiB of working space per run** in addition to the models and
+dataset. You can replace the output paths below with absolute paths on another
+disk. If you chose [custom storage](environment.md#storage), set those paths
+again when opening a new shell.
 
 ## Run
 
-Check the setup first, then choose either `predict` or `evaluate`. Each
-command creates its own output directory.
+Start with the preflight. For reconstruction, choose `predict` or `evaluate`.
+Each of these commands creates a new output directory.
 
 ```bash
-bash scripts/run_multi_object.sh check "$WORK/preflight"
+bash scripts/run_multi_object.sh check outputs/preflight
 
-# RGB reconstruction only
-bash scripts/run_multi_object.sh predict "$WORK/predictions"
+# Reconstruct the seven sequences from RGB
+bash scripts/run_multi_object.sh predict outputs/predictions
 
-# Reconstruct and score using synchronized depth and the evaluation data
-export EVAL_DATA="$WORK/multi-object-eval"
-python scripts/download_reference.py --resources "$EVAL_DATA"
-bash scripts/run_multi_object.sh evaluate "$WORK/scored"
+# Or reconstruct and score in a single run
+python scripts/download_reference.py
+bash scripts/run_multi_object.sh evaluate outputs/scored
 ```
 
 The preflight builds the renderer and checks the model files, sources and
@@ -56,7 +53,7 @@ The launcher uses GPUs 0–7 by default. To select other devices, pass
 distinct single-digit GPU IDs in pairs. For example, to use four GPUs, run
 
 ```bash
-bash scripts/run_multi_object.sh predict "$WORK/four-gpu" --gpus 0,1,2,3
+bash scripts/run_multi_object.sh predict outputs/four-gpu --gpus 0,1,2,3
 ```
 
 Reserve the selected devices for the entire run. The scheduler assigns a
@@ -92,7 +89,7 @@ The available trial labels are `r1`, `r2` and `r3`.
 To locate the meshes and poses for every completed trial, run
 
 ```bash
-find "$WORK/predictions/multi_object" -name fixed_R.json
+find outputs/predictions/multi_object -name fixed_R.json
 ```
 
 If a stage stops, check the logs in its trial directory. When a mesh

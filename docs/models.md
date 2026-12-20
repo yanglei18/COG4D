@@ -1,31 +1,25 @@
 # Model weights for Multi-Object
 
-Run from the project root. Use an absolute path for `WEIGHTS` and keep it
-outside the checkout. Allow about 31 GB for model files plus 27 GB for
-the Hugging Face cache. The source trees and environments need additional space.
-Each provider's terms apply to its files.
+After [installation](environment.md), activate `cog4d` and run the commands
+below from the repository root. Allow about 31 GB for model files and 27 GB
+for the Hugging Face cache. The installer prepares the DINOv2 source tree.
+The downloader places the weights beside it in `~/cog4d-run/weights` unless
+you [choose another disk](environment.md#storage).
 
 ## Access and setup
 
-1. Sign in to Hugging Face in a browser. Open [SAM 3](https://huggingface.co/facebook/sam3)
-   and [SAM 3D Objects](https://huggingface.co/facebook/sam-3d-objects)
-   separately. Read the terms, complete each access form and submit both
-   requests. Wait for approval on **both** pages before downloading.
-2. Use a [read token](https://huggingface.co/settings/tokens) from the approved
-   account with permission to read both gated repositories. In a download
-   environment, install the Hub client and enter the token at the interactive
-   prompt. Decline storage in Git credentials. Keep tokens out of commands,
-   logs and project files. See [Hub access instructions](https://huggingface.co/docs/hub/models-gated#access-gated-models).
-3. Complete [source setup](environment.md#2-prepare-the-model-source-trees) so the full [DINOv2 source](https://github.com/facebookresearch/dinov2/tree/7764ea0f912e53c92e82eb78a2a1631e92725fc8)
-   is checked out under `$WEIGHTS/dinov2/repo`. The helper checks only
-   `hubconf.py` there. Torch Hub also imports the rest of the package.
+1. Request access to [SAM 3](https://huggingface.co/facebook/sam3)
+   and [SAM 3D Objects](https://huggingface.co/facebook/sam-3d-objects).
+   Meta reviews each request separately.
+2. After both are approved, use a [read token](https://huggingface.co/settings/tokens)
+   from the approved account. Enter it at the interactive prompt. You can
+   decline storage in Git credentials.
 
 ```bash
-echo "${WEIGHTS:?Use the same WEIGHTS directory as in the environment guide}"
-python -m pip install 'huggingface_hub>=1.0,<2'
+conda activate cog4d
 hf auth login
-python scripts/download_models.py --weights "$WEIGHTS"
-python scripts/download_models.py --weights "$WEIGHTS" --check-only
+python scripts/download_models.py
+python scripts/download_models.py --check-only
 ```
 
 The download requires `curl` and a filesystem supporting hard links. Run one
@@ -47,7 +41,7 @@ The links identify the upstream snapshots used by the downloader. For manual
 installation, save the original bytes at the paths below and run the offline
 check. Pi3 and Pi3X publish different files with the same upstream name.
 
-| Model and code | Official file | Path under `$WEIGHTS` |
+| Model and code | Official file | Path under the weights directory |
 | --- | --- | --- |
 | [Pi3](https://github.com/yyfz/Pi3) | [model.safetensors](https://huggingface.co/yyfz233/Pi3/blob/ae722e7039287d0c8fde9f11f197f804f44b510c/model.safetensors) | `pi3/model.safetensors` |
 | [Pi3X](https://github.com/yyfz/Pi3) | [model.safetensors](https://huggingface.co/yyfz233/Pi3X/blob/bb1deea4d7423de5b30691739cb451a3f57dc1d5/model.safetensors) | `pi3/model_pi3x.safetensors` |

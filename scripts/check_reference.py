@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 
 
@@ -73,8 +74,12 @@ def check(resources, sensor):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--resources", required=True, type=Path)
-    parser.add_argument("--sensor", required=True, type=Path)
+    work = Path(os.environ.get("WORK") or Path.home() / "cog4d-run")
+    parser.add_argument("--resources", type=Path,
+                        default=os.environ.get("EVAL_DATA") or os.environ.get("REFERENCE_A")
+                        or work / "multi-object-eval")
+    parser.add_argument("--sensor", default=os.environ.get("SENSOR"), type=Path,
+                        required=not os.environ.get("SENSOR"), help="Multi-Object root (default: SENSOR)")
     args = parser.parse_args()
     try:
         check(args.resources.resolve(), args.sensor.resolve())

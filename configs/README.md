@@ -2,14 +2,15 @@
 
 For the seven Multi-Object sequences, start with the
 [environment guide](../docs/environment.md). The [launcher](../scripts/run_multi_object.sh)
-selects the reconstruction settings for you. Set your local paths in the shell
-as shown in the [run guide](../docs/multi-object.md#prepare-the-inputs).
+selects the reconstruction settings and GPU dependencies automatically.
+After setup, set the [dataset path](../docs/multi-object.md#prepare-the-inputs)
+in the active `cog4d` environment.
 
 | Files | Purpose |
 | --- | --- |
 | [backends.json](multi-object/backends.json) | Source revisions and checks for the model repositories |
 | [weights.json](multi-object/weights.json) | Model filenames and checksums. See the [model guide](../docs/models.md) for downloads. |
-| [main.txt](multi-object/main.txt) and [sam3d.txt](multi-object/sam3d.txt) | Python dependencies for the two worker environments |
+| [main.txt](multi-object/main.txt) and [sam3d.txt](multi-object/sam3d.txt) | Dependencies installed automatically for each group of models |
 | [extensions.txt](multi-object/extensions.txt) | Additional compiled dependencies |
 | [installed/](multi-object/installed) | Package versions recorded for each environment |
 

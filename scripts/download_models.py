@@ -79,7 +79,10 @@ def fetch(key, dest, digest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--weights", required=True, type=Path)
+    work = Path(os.environ.get("WORK") or Path.home() / "cog4d-run")
+    parser.add_argument("--weights", type=Path,
+                        default=os.environ.get("WEIGHTS") or work / "weights",
+                        help="Model directory (default: WEIGHTS or WORK/weights)")
     parser.add_argument("--check-only", action="store_true", help="Read local files only")
     args = parser.parse_args()
     pins = json.loads(MANIFEST.read_text())

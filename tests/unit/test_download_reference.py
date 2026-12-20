@@ -3,6 +3,7 @@
 import hashlib
 import io
 import json
+import os
 import sys
 import tarfile
 import tempfile
@@ -33,6 +34,23 @@ class TestDownloadReference(unittest.TestCase):
             reference, COUNT=1, SIZE=len(data), PIN=hashlib.sha256(manifest).hexdigest(),
             README_PIN=hashlib.sha256(b"test").hexdigest(),
         ))
+
+    def test_default_resource_location_and_overrides(self):
+        work = self.target.parent / "work"
+        for env, args, expected in (
+            ({}, [], work / "multi-object-eval"),
+            ({"REFERENCE_A": "legacy"}, [], Path("legacy")),
+            ({"EVAL_DATA": "custom", "REFERENCE_A": "legacy"}, [], Path("custom")),
+            ({"EVAL_DATA": "custom"}, ["--resources", str(self.target)], self.target),
+        ):
+            with (
+                self.subTest(env=env, args=args),
+                patch.dict(os.environ, {"WORK": str(work), **env}, clear=True),
+                patch.object(sys, "argv", ["download_reference.py", "--check-only", *args]),
+                patch.object(reference, "install") as install,
+            ):
+                reference.main()
+                install.assert_called_once_with(expected, None, True)
 
     def write(self, files, root=reference.VERSION):
         with tarfile.open(self.archive, "w:gz") as tar:

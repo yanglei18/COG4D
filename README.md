@@ -79,41 +79,58 @@ In our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we c
 
 ## Quick start
 
-We've included the object prompts and settings for all seven **Multi-Object** sequences. On eight RTX 3090s, [reconstructing all 991 frames took about two hours](docs/multi-object.md#runtime).
+Use a Linux x86-64 machine with NVIDIA GPUs, a CUDA 12.x toolkit and
+[bubblewrap](docs/environment.md#host-requirements). On eight RTX 3090s,
+[reconstructing all 991 frames took about two hours](docs/multi-object.md#runtime).
+
+### Install once
 
 ```bash
 git clone --depth 1 https://github.com/yanglei18/COG4D.git
 cd COG4D
+conda create -n cog4d python=3.11 pip -y
+conda activate cog4d
+bash scripts/install.sh
 ```
 
-1. [Set up the Linux environment](docs/environment.md) with Python 3.11 and CUDA. The [configuration guide](configs/README.md) lists the required package and model versions.
-2. [Download the model weights](docs/models.md). SAM 3 and SAM 3D Objects each require access approval.
-3. [Download Multi-Object](docs/data.md#download-multi-object) and set `SENSOR` to the folder containing the seven sequences.
+Use **`conda activate cog4d`** whenever you return. The installer keeps the two
+GPU dependency sets separate and the launcher selects them automatically.
+By default, model sources, weights and evaluation data go in `~/cog4d-run`.
+To use another disk, [set `WORK` before installing](docs/environment.md#storage).
 
 ### Reconstruct from RGB
 
-Once you've set the paths in the guides above, check your setup and run reconstruction.
+Request access to [SAM 3 and SAM 3D Objects](docs/models.md#access-and-setup),
+then download the weights. [Extract Multi-Object](docs/data.md#download-multi-object)
+and set `SENSOR` to the directory containing `ball/`, `box_spin/` and the other five sequences.
 
 ```bash
-bash scripts/run_multi_object.sh check "$WORK/preflight"
-bash scripts/run_multi_object.sh predict "$WORK/predictions"
+hf auth login
+python scripts/download_models.py
+export SENSOR=/path/to/multi_cam_dataset
+bash scripts/run_multi_object.sh check outputs/preflight
+bash scripts/run_multi_object.sh predict outputs/predictions
 ```
 
-You'll find the meshes and trajectories under `$WORK/predictions`. The [output guide](docs/multi-object.md#read-the-results) explains how to read them.
+The [output guide](docs/multi-object.md#read-the-results) shows where to find
+the meshes and trajectories. Each run needs a new output directory. The
+launcher uses GPUs 0–7 by default. See [GPU selection](docs/multi-object.md#runtime)
+to use fewer devices.
 
 ### Evaluate on Multi-Object
 
-Reconstruction uses one RGB stream. To score the predictions, the evaluator also uses depth from all four cameras and the [Multi-Object evaluation data v1.0](docs/data.md#evaluation-data) we rebuilt for this release.
-
-If you’ve already run `predict`, [score the saved predictions](docs/data.md#score-saved-predictions). To reconstruct and score all seven sequences in one run, use `evaluate` instead.
+Scoring uses depth from all four cameras and the [Multi-Object evaluation
+data v1.0](docs/data.md#evaluation-data). To score the predictions above, run
 
 ```bash
-export EVAL_DATA="$WORK/multi-object-eval"
-python scripts/download_reference.py --resources "$EVAL_DATA"
-bash scripts/run_multi_object.sh evaluate "$WORK/scored"
+python scripts/download_reference.py
+bash scripts/run_multi_object.sh score outputs/predictions
 ```
 
-Compare `$WORK/scored/summary.json` with our [per-sequence results](results/multi-object/clean-install/README.md). The paper used a different set of reference surfaces.
+For a fresh reconstruction with scoring, run
+`bash scripts/run_multi_object.sh evaluate outputs/scored`.
+Compare the scores with our [per-sequence results](results/multi-object/clean-install/README.md).
+The paper used a different set of reference surfaces.
 
 ## License and acknowledgments
 

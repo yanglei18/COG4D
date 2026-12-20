@@ -145,7 +145,11 @@ def install(target, archive=None, check_only=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--resources", required=True, type=Path)
+    work = Path(os.environ.get("WORK") or Path.home() / "cog4d-run")
+    parser.add_argument("--resources", type=Path,
+                        default=os.environ.get("EVAL_DATA") or os.environ.get("REFERENCE_A")
+                        or work / "multi-object-eval",
+                        help="Evaluation data directory (default: EVAL_DATA or WORK/multi-object-eval)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--archive", type=Path, help="Use a local GitHub tar.gz")
     mode.add_argument("--check-only", action="store_true", help="Verify existing files offline")
