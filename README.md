@@ -103,7 +103,7 @@ You'll find the meshes and trajectories under `$WORK/predictions`. The [output g
 
 ### Evaluate on Multi-Object
 
-Reconstruction uses one RGB stream. To score the predictions, the evaluator also uses depth from all four cameras and the [Multi-Object evaluation data](docs/data.md#evaluation-data) we rebuilt for this release.
+Reconstruction uses one RGB stream. To score the predictions, the evaluator also uses depth from all four cameras and the [Multi-Object evaluation data v1.0](docs/data.md#evaluation-data) we rebuilt for this release.
 
 If you’ve already run `predict`, [score the saved predictions](docs/data.md#score-saved-predictions). To reconstruct and score all seven sequences in one run, use `evaluate` instead.
 

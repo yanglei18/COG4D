@@ -45,7 +45,8 @@ def test_multi_object_launcher(
     if mode == "evaluate":
         data = env[data_vars[0]]
         Path(data).mkdir()
-        (Path(data) / "reference-a.json").touch()
+        manifest = "reference-a.json" if data_vars[0] == "REFERENCE_A" else "multi-object-evaluation.json"
+        (Path(data) / manifest).touch()
         expected += [
             "python", str(SCRIPTS / "download_reference.py"),
             "--resources", data, "--check-only",

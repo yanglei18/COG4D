@@ -60,6 +60,40 @@ class TestDownloadReference(unittest.TestCase):
             reference.install(self.target, self.archive)
         self.assertEqual(path.read_bytes(), b"y" * 512)
 
+    def test_public_tag_and_download_links(self):
+        tag = "multi-object-evaluation-v1.0"
+        self.assertEqual(reference.VERSION, tag)
+        self.assertTrue(reference.URLS[0].endswith(f"/refs/tags/{tag}.tar.gz"))
+        self.assertTrue(reference.URLS[1].endswith("/" + reference.REVISION))
+        self.write(self.files, tag)
+        reference.install(self.target, self.archive)
+        reference.verify(self.target)
+
+    def test_existing_downloads_remain_usable_offline(self):
+        info = json.loads(self.files[-1][1])
+        info["version"] = "reference-a-v1"
+        manifest = json.dumps(info).encode()
+        files = [("README.md", b"old"), self.files[1], ("reference-a.json", manifest)]
+        self.enterContext(patch.multiple(
+            reference, LEGACY_PIN=hashlib.sha256(manifest).hexdigest(),
+            LEGACY_README_PIN=hashlib.sha256(b"old").hexdigest(),
+        ))
+        for root in ("reference-a-v1", "8afa41a1969d42b65adeced9488773288412fae8"):
+            with self.subTest(root=root), patch.object(reference, "download") as download:
+                target = self.target / root
+                self.write(files, root)
+                reference.install(target, self.archive)
+                reference.install(target)
+                reference.install(target, check_only=True)
+                download.assert_not_called()
+                (target / "README.md").write_bytes(b"test")
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    reference.verify(target)
+                (target / "README.md").write_bytes(b"old")
+                (target / reference.MANIFEST).write_bytes(self.files[-1][1])
+                with self.assertRaisesRegex(ValueError, "inventory"):
+                    reference.verify(target)
+
     def test_bad_archives_do_not_publish(self):
         for extra in ("../outside", "/absolute", "a/b", "unexpected", "link", "large"):
             with self.subTest(extra=extra):

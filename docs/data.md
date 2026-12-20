@@ -75,7 +75,7 @@ PY
 
 ## Evaluation data
 
-The [Multi-Object evaluation data](https://github.com/yanglei18/COG4D/archive/refs/tags/reference-a-v1.tar.gz)
+The [Multi-Object evaluation data v1.0](https://github.com/yanglei18/COG4D/archive/refs/tags/multi-object-evaluation-v1.0.tar.gz)
 include reference point clouds, masks and camera poses for all seven sequences.
 We rebuilt the reference surfaces for this release, so they differ from those
 used in the paper. The [4DPM dataset](#download-multi-object) supplies the RGB
@@ -93,6 +93,8 @@ The evaluation archive is about 147 MiB. Allow 600 MiB for download and extracti
 To use a downloaded copy, add `--archive /path/to/archive.tar.gz` to
 the first Python command. To recheck installed files offline, add `--check-only`
 instead. The downloader checks the pinned manifest and all 10,173 file hashes.
+If you already have the evaluation data, keep your existing directory. The
+files are unchanged and the installer also accepts earlier archives.
 
 Keep the extracted files together. The evaluator reads three kinds of data.
 

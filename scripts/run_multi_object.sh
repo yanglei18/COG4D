@@ -47,7 +47,7 @@ fi
 : "${BACKENDS:?Set BACKENDS}" "${WEIGHTS:?Set WEIGHTS}"
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ $mode == evaluate ]]; then
-    if [[ -f "$EVAL_DATA/reference-a.json" ]]; then
+    if [[ -f "$EVAL_DATA/multi-object-evaluation.json" || -f "$EVAL_DATA/reference-a.json" ]]; then
         python "$here/download_reference.py" --resources "$EVAL_DATA" --check-only
     fi
     python "$here/check_reference.py" --resources "$EVAL_DATA" --sensor "$SENSOR"

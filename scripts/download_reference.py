@@ -12,15 +12,24 @@ import tempfile
 from pathlib import Path
 
 
-REVISION = "8afa41a1969d42b65adeced9488773288412fae8"
-VERSION = "reference-a-v1"
-MANIFEST = "reference-a.json"
-PIN = "44ad5101d171d4056b9618cd2376e04d58391f351b049805ee185d500117cb24"
-README_PIN = "52fd45bf4f1437f14a6ce2c22398dac64ffcf2b10d6e798b74484a23dc434724"
+REVISION = "1d6cbbb26d423a438871ccc61704006ca74f9baa"
+VERSION = "multi-object-evaluation-v1.0"
+MANIFEST = "multi-object-evaluation.json"
+PIN = "77873b26f643628e9f7ba1065ccdf4dc0a3170d976b894e6ee32385ab64c326e"
+README_PIN = "4d9b64cc8e2c77763b4f7025811be00c3157dd9c4c62d6c8ad95ddee6195df8c"
+
+# Existing installations and cached archives contain the same evaluation files
+# with a different manifest and README. Verify each pair against its own pins.
+LEGACY_REVISION = "8afa41a1969d42b65adeced9488773288412fae8"
+LEGACY_VERSION = "reference-a-v1"
+LEGACY_MANIFEST = "reference-a.json"
+LEGACY_PIN = "44ad5101d171d4056b9618cd2376e04d58391f351b049805ee185d500117cb24"
+LEGACY_README_PIN = "52fd45bf4f1437f14a6ce2c22398dac64ffcf2b10d6e798b74484a23dc434724"
+ARCHIVE_ROOTS = {f"COG4D-{ref}" for ref in (VERSION, REVISION, LEGACY_VERSION, LEGACY_REVISION)}
 COUNT, SIZE = 10173, 364622296
 URLS = (
-    f"https://codeload.github.com/yanglei18/COG4D/tar.gz/{REVISION}",
     f"https://github.com/yanglei18/COG4D/archive/refs/tags/{VERSION}.tar.gz",
+    f"https://codeload.github.com/yanglei18/COG4D/tar.gz/{REVISION}",
 )
 
 
@@ -59,7 +68,7 @@ def unpack(path, target):
             prefix, _, rel = name.partition("/")
             if root is None:
                 root = prefix
-            if (root not in (f"COG4D-{VERSION}", f"COG4D-{REVISION}") or prefix != root
+            if (root not in ARCHIVE_ROOTS or prefix != root
                     or "\\" in name or set(name.split("/")) & {"", ".", ".."}
                     or name in seen or len(seen) >= 15000):
                 raise ValueError(f"Invalid archive path: {name}")
@@ -90,22 +99,26 @@ def verify(target):
                 raise ValueError(f"Invalid resource: {path}")
             if path.is_file():
                 paths[path.relative_to(target).as_posix()] = path
-    manifest = paths.pop(MANIFEST, None)
+    if LEGACY_MANIFEST in paths:
+        name, version, digest, readme = LEGACY_MANIFEST, LEGACY_VERSION, LEGACY_PIN, LEGACY_README_PIN
+    else:
+        name, version, digest, readme = MANIFEST, VERSION, PIN, README_PIN
+    manifest = paths.pop(name, None)
     if manifest is None or manifest.stat().st_size > 3_000_000:
         raise ValueError("Missing or oversized manifest")
     data = manifest.read_bytes()
-    if hashlib.sha256(data).hexdigest() != PIN:
+    if hashlib.sha256(data).hexdigest() != digest:
         raise ValueError("Evaluation data manifest SHA-256 mismatch")
     info = json.loads(data)
     expected = info["files"]
-    if (info["version"] != VERSION or len(expected) != COUNT
+    if (info["version"] != version or len(expected) != COUNT
             or sum(item["size"] for item in expected.values()) != SIZE
             or paths.keys() != set(expected) | {"README.md"}):
         raise ValueError("Unexpected Multi-Object evaluation data inventory")
     for name, path in paths.items():
         if name in expected and path.stat().st_size != expected[name]["size"]:
             raise ValueError(f"Size mismatch: {name}")
-        pin = README_PIN if name == "README.md" else expected[name]["sha256"]
+        pin = readme if name == "README.md" else expected[name]["sha256"]
         with path.open("rb") as stream:
             if hashlib.file_digest(stream, "sha256").hexdigest() != pin:
                 raise ValueError(f"SHA-256 mismatch: {name}")
