@@ -103,17 +103,17 @@ You'll find the meshes and trajectories under `$WORK/predictions`. The [output g
 
 ### Evaluate on Multi-Object
 
-The [per-sequence results for this release](docs/multi-object.md#evaluation) use depth from all four cameras and [Reference A](docs/data.md#reference-a), our rebuilt evaluation set.
+Reconstruction uses one RGB stream. To score the predictions, the evaluator also uses depth from all four cameras and the [Multi-Object evaluation data](docs/data.md#evaluation-data) we rebuilt for this release.
 
-If you've already run `predict`, [score your predictions directly](docs/data.md#reference-a). To reconstruct and score the dataset in one run, use `evaluate` in place of `predict`.
+If you’ve already run `predict`, [score the saved predictions](docs/data.md#score-saved-predictions). To reconstruct and score all seven sequences in one run, use `evaluate` instead.
 
 ```bash
-export REFERENCE_A="$WORK/reference-a-v1"
-python scripts/download_reference.py --resources "$REFERENCE_A"
+export EVAL_DATA="$WORK/multi-object-eval"
+python scripts/download_reference.py --resources "$EVAL_DATA"
 bash scripts/run_multi_object.sh evaluate "$WORK/scored"
 ```
 
-You'll find the scores in `$WORK/scored/summary.json`.
+Compare `$WORK/scored/summary.json` with our [per-sequence results](docs/multi-object.md#evaluation). The paper used a different set of reference surfaces.
 
 ## License and acknowledgments
 

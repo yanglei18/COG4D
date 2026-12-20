@@ -27,7 +27,7 @@ Set these variables to existing absolute paths.
 | `WEIGHTS` | Checkpoint tree described below |
 | `MAIN` | Main Python environment prefix, containing `bin/python` |
 | `SAM3D` | SAM 3, SAM 3D and evaluation environment prefix, containing `bin/python` |
-| `REFERENCE_A` | Optional frozen evaluation resources, separate from all prediction inputs |
+| `EVAL_DATA` | [Multi-Object evaluation data](data.md#evaluation-data), required only for scoring |
 
 The [source setup script](../scripts/setup_backends.py) pins the backend
 trees. The [downloader](../scripts/download_models.py) prepares the
@@ -60,15 +60,15 @@ bash scripts/run_multi_object.sh check "$WORK/preflight"
 # RGB reconstruction only
 bash scripts/run_multi_object.sh predict "$WORK/predictions"
 
-# Alternative with synchronized depth and the public evaluation reference
-export REFERENCE_A="$WORK/reference-a-v1"
-python scripts/download_reference.py --resources "$REFERENCE_A"
+# Reconstruct and score using synchronized depth and the evaluation data
+export EVAL_DATA="$WORK/multi-object-eval"
+python scripts/download_reference.py --resources "$EVAL_DATA"
 bash scripts/run_multi_object.sh evaluate "$WORK/scored"
 ```
 
 The preflight verifies the source and model files, compiles the renderer,
 checks all 991 RGB hashes and writes a manifest. It does not test CUDA
-inference. The `evaluate` wrapper also checks Reference A before launching
+inference. The `evaluate` wrapper also checks the evaluation data before launching
 the prediction workers. It then scores their output separately.
 A failed stage stops the command. Use
 the stage logs under `multi_object/goal50_20261216/r*/` to diagnose it.
@@ -136,9 +136,9 @@ count, per-device cumulative counts and worker time. Use
 `diagnostics/correspondence_timings.json` for stage timings including
 validation. A matching speedup only applies to that part of reconstruction.
 
-The raw CLI accepts `--resources "$REFERENCE_A"` for scoring and
+The raw CLI accepts `--resources "$EVAL_DATA"` for scoring and
 `--trials 3` for three sequential trials. Its evaluator checks resources
-after prediction. Use the [reference preflight](data.md#reference-a)
+after prediction. Use the [evaluation data check](data.md#evaluation-data)
 before launching with the raw CLI.
 
 ## Read the results
@@ -147,7 +147,7 @@ before launching with the raw CLI.
   weights and compiled renderer.
 * `multi_object/goal50_20261216/rN/fixed_R.json` identifies each trial's
   final meshes and frame poses. `evaluation/scores.json` contains its
-  per-observation scores when reference A is supplied.
+  per-observation scores when evaluation is enabled.
 * When scoring is enabled, `summary.json` reports each successful trial and sequence, including
   failures, means, sample standard deviations and differences from the
   historical two-run mean. One trial has no sample standard deviation.
@@ -156,12 +156,12 @@ before launching with the raw CLI.
 ### Evaluation
 
 The [per-sequence results from a clean installation](../results/g49-a-public/README.md)
-cover 15 objects and 1,939 object-frame observations on [Reference A](data.md#reference-a).
+cover 15 objects and 1,939 object-frame observations across seven sequences.
 Keep original OA at 1 cm separate from diagnostic OA with
 stronger alignment and visibility filtering. SG uses 3 cm. The
 [recorded eight-GPU run](../results/g49-a-8gpu/summary.json) scored
-0.82084, 0.89825 and 0.90232 respectively. The paper used a different
-evaluation reference.
+0.82084, 0.89825 and 0.90232 respectively. Both runs use the [evaluation data](data.md#evaluation-data)
+rebuilt for this release. The paper used different reference surfaces.
 
 ### Verify the saved measurements
 

@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     echo 'Usage: bash scripts/run_multi_object.sh {check|predict|evaluate} NEW_OUTPUT_DIR'
-    echo 'Set SENSOR, MAIN, SAM3D, BACKENDS and WEIGHTS. For evaluate, also set REFERENCE_A.'
+    echo 'Set SENSOR, MAIN, SAM3D, BACKENDS and WEIGHTS. For evaluate, also set EVAL_DATA.'
     echo 'evaluate starts a fresh RGB run and then scores it.'
 }
 
@@ -12,7 +12,11 @@ if [[ $# != 2 ]]; then usage >&2; exit 2; fi
 case "$1" in
     check) extra=(--check-only) ;;
     predict) extra=() ;;
-    evaluate) extra=(--resources "${REFERENCE_A:?Set REFERENCE_A as described in docs/data.md}") ;;
+    evaluate)
+        # Keep existing installations working with the original variable.
+        EVAL_DATA=${EVAL_DATA:-${REFERENCE_A:-}}
+        extra=(--resources "${EVAL_DATA:?Set EVAL_DATA as described in docs/data.md}")
+        ;;
     *) usage >&2; exit 2 ;;
 esac
 if [[ -e "$2" || -L "$2" ]]; then
@@ -23,10 +27,10 @@ fi
 : "${BACKENDS:?Set BACKENDS}" "${WEIGHTS:?Set WEIGHTS}"
 here=$(cd "$(dirname "$0")" && pwd)
 if [[ $1 == evaluate ]]; then
-    if [[ -f "$REFERENCE_A/reference-a.json" ]]; then
-        python "$here/download_reference.py" --resources "$REFERENCE_A" --check-only
+    if [[ -f "$EVAL_DATA/reference-a.json" ]]; then
+        python "$here/download_reference.py" --resources "$EVAL_DATA" --check-only
     fi
-    python "$here/check_reference.py" --resources "$REFERENCE_A" --sensor "$SENSOR"
+    python "$here/check_reference.py" --resources "$EVAL_DATA" --sensor "$SENSOR"
 fi
 python "$here/setup_backends.py" --backends "$BACKENDS" --weights "$WEIGHTS" --check-only
 python "$here/download_models.py" --weights "$WEIGHTS" --check-only

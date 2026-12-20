@@ -1,6 +1,6 @@
 # Multi-Object benchmark
 
-## Repeatability on reference A
+## Repeatability across two runs
 
 Each run started from the same 991 camera-1 RGB frames and used the same seed. We evaluated 15 tracks and 1,939 object-frames per run. The table reports F-scores as fractions.
 
@@ -11,7 +11,7 @@ Each run started from the same 991 camera-1 RGB frames and used the same seed. W
 | Mean | **0.82076** | **0.89805** | **0.90376** |
 | Sample SD | 0.00003 | 0.00002 | 0.00056 |
 
-We rebuilt reference A for development. It differs from the reference used in the paper. The first OA column uses the original full-surface scoring method. The second uses a stronger alignment and filters surface samples by visibility. Both columns use the same predictions and share a single SG evaluation. Use this table to compare runs on A. The [paper's results](https://yanglei18.github.io/COG4D-project/#results) use a different reference.
+Both runs use the [Multi-Object evaluation data](../docs/data.md#evaluation-data) we rebuilt for this release. The [paper](https://yanglei18.github.io/COG4D-project/#results) used different reference surfaces. The first OA column covers the full surface. The second uses a stronger alignment and filters surface samples by visibility. Both columns use the same predictions and share a single SG evaluation.
 
 ## Recompute the published statistics
 
@@ -39,7 +39,7 @@ They cannot reproduce inference, surface sampling, alignment or visibility.
 
 ## Evaluate fixed predictions with local reference data
 
-Use the [public Reference A download](../docs/data.md#reference-a), original
+Use the [evaluation data](../docs/data.md#evaluation-data), original
 4DPM depth images and your predicted meshes. The linked guide includes a
 scoring command for existing prediction directories with a compiled renderer.
 The evaluator itself reads local files only.

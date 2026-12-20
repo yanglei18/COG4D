@@ -1,4 +1,4 @@
-"""Check Reference A and evaluation sensor files before starting a GPU trial."""
+"""Check Multi-Object evaluation data and sensor files before starting a GPU run."""
 
 import argparse
 import hashlib
@@ -66,8 +66,8 @@ def check(resources, sensor):
                     if cam["pixels"]:
                         file(resources, f"{MASKS}/{cam['path']}", cam["sha256"])
     if (clouds, cameras, depths) != (1946, 991, 2756):
-        raise ValueError("Incomplete Reference A")
-    print(f"Reference A verified: {clouds} clouds, {cameras} camera records, {depths} depth PNGs.")
+        raise ValueError("Incomplete Multi-Object evaluation data")
+    print(f"Verified {clouds} clouds, {cameras} camera records and {depths} depth PNGs.")
 
 
 if __name__ == "__main__":
@@ -78,4 +78,4 @@ if __name__ == "__main__":
     try:
         check(args.resources.resolve(), args.sensor.resolve())
     except (OSError, ValueError, KeyError, IndexError) as exc:
-        parser.exit(1, f"Reference check failed: {exc}\n")
+        parser.exit(1, f"Evaluation data check failed: {exc}\n")

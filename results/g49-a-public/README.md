@@ -4,7 +4,7 @@ We cloned [the frozen code](https://github.com/yanglei18/COG4D/tree/327efaeda9b4
 over HTTPS, built three new Python 3.11.15 environments and extracted the
 original camera 1 frames from the Multi-Object archive. We reused the
 19 verified model files and configuration entries. All predictions were
-generated from RGB. We scored them separately against the [public Reference A](../../docs/data.md#reference-a)
+generated from RGB. We scored them separately using the [Multi-Object evaluation data](../../docs/data.md#evaluation-data)
 and the four synchronized depth streams. The reconstruction package and
 evaluator are unchanged in [v1.1](https://github.com/yanglei18/COG4D/tree/g49-a-8gpu-v1.1).
 
@@ -28,7 +28,7 @@ includes preflight, interruptions and 12 min 43 s of evaluation. Use the
 
 The evaluator recorded zero failed observations. Both OA columns use the
 same predictions. Diagnostic OA uses stronger alignment and visibility
-filtering. All scores refer to the rebuilt development reference.
+filtering. We rebuilt the reference surfaces for this release. They differ from those used in the paper.
 
 Run `python3 scripts/verify_release.py` from the repository root to recompute
 the aggregates from [object-frame measurements](rows.json) and check them

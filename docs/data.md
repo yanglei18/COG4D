@@ -1,4 +1,4 @@
-# Multi-Object data and Reference A
+# Multi-Object dataset and evaluation data
 
 [COG4D](../README.md) · [Multi-Object reconstruction](multi-object.md) · [Benchmark](../benchmark/README.md)
 
@@ -6,7 +6,7 @@
 | --- | --- |
 | Recompute the eight-GPU result and compare the two earlier runs | Run `python3 scripts/verify_release.py` from the repository root. The score records are included. |
 | Reconstruct all seven sequences | The original camera 1 RGB frames below, plus the [environment and weights](multi-object.md#prepare-the-inputs). |
-| Score new predictions on Reference A | The prediction files, synchronized depth from cameras 0–3 and the separate [Reference A resources](#reference-a). |
+| Score new predictions | The prediction files, synchronized depth from cameras 0–3 and the [evaluation data](#evaluation-data). |
 
 ## Download Multi-Object
 
@@ -71,30 +71,35 @@ print("Verified 991 camera 1 RGB files across 7 sequences.")
 PY
 ```
 
-## Reference A
+<a name="reference-a"></a>
 
-Reference A is the evaluation set we rebuilt for the Multi-Object release.
-It differs from the reference used in the paper. Download the [public annotations](https://github.com/yanglei18/COG4D/archive/refs/tags/reference-a-v1.tar.gz)
-for research evaluation with the command below. No login is required.
-The separate [4DPM download](#download-multi-object) supplies all RGB and depth images.
+## Evaluation data
+
+The [Multi-Object evaluation data](https://github.com/yanglei18/COG4D/archive/refs/tags/reference-a-v1.tar.gz)
+include reference point clouds, masks and camera poses for all seven sequences.
+We rebuilt the reference surfaces for this release, so they differ from those
+used in the paper. The [4DPM dataset](#download-multi-object) supplies the RGB
+and depth images. You only need the evaluation data to compute scores.
+
+Download and verify the files without signing in.
 
 ```bash
-export REFERENCE_A="$WORK/reference-a-v1"
-python scripts/download_reference.py --resources "$REFERENCE_A"
-python scripts/check_reference.py --resources "$REFERENCE_A" --sensor "$SENSOR"
+export EVAL_DATA="$WORK/multi-object-eval"
+python scripts/download_reference.py --resources "$EVAL_DATA"
+python scripts/check_reference.py --resources "$EVAL_DATA" --sensor "$SENSOR"
 ```
 
 The archive is about 147 MiB. Allow 600 MiB for download and extraction.
-To use a downloaded copy, add `--archive /path/to/reference-a-v1.tar.gz` to
+To use a downloaded copy, add `--archive /path/to/archive.tar.gz` to
 the first Python command. To recheck installed files offline, add `--check-only`
 instead. The downloader checks the pinned manifest and all 10,173 file hashes.
 The [data tag](https://github.com/yanglei18/COG4D/tree/reference-a-v1)
 contains constant-gray geometry, binary masks, camera poses, scales and
 evaluation metadata. Only the poses are needed from each camera NPZ.
 
-Keep these paths under `REFERENCE_A`:
+Keep the extracted directory structure intact.
 
-| Under `$REFERENCE_A` | Required contents |
+| Under `$EVAL_DATA` | Required contents |
 | --- | --- |
 | `goal23_20261215/` | `paired/COG4D-Multi-Object-pseudoGT-v0.1/A/gt_manifest.json`, 1,939 object clouds, seven static anchors and `MaskExport/masks/index.json` with the linked nonempty masks |
 | `goal49_20261216/` | `rig/rig.json` and `reference/hybrid.json` |
@@ -113,6 +118,9 @@ For provenance, the [export script](../scripts/package_reference.py)
 shows exactly which fields the authors retained from the original archives.
 Reproducing the benchmark only requires the public download and sensor data.
 
+## Score saved predictions
+
+First [download the evaluation data](#evaluation-data) and set `EVAL_DATA` as shown above.
 To score an existing prediction-only run, use the evaluator and compiled
 renderer inside the output directory created by the [runner](multi-object.md#run).
 For example, if the output directory was `$WORK/predictions`, run
@@ -120,7 +128,7 @@ For example, if the output directory was `$WORK/predictions`, run
 ```sh
 OUT="$WORK/predictions"
 PREDICTIONS="$OUT/multi_object/goal50_20261216/r1"
-"$SAM3D/bin/python" "$OUT/benchmark/evaluate.py" "$PREDICTIONS" --resources "$REFERENCE_A" --sensor "$SENSOR" --check-only
+"$SAM3D/bin/python" "$OUT/benchmark/evaluate.py" "$PREDICTIONS" --resources "$EVAL_DATA" --sensor "$SENSOR" --check-only
 ```
 
 This checks the manifests and linked files without computing scores.

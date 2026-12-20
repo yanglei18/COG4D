@@ -1,4 +1,4 @@
-"""Download or verify the public Reference A resource tree (Python 3.11+)."""
+"""Download or verify the Multi-Object evaluation data (Python 3.11+)."""
 
 import argparse
 import gzip
@@ -95,13 +95,13 @@ def verify(target):
         raise ValueError("Missing or oversized manifest")
     data = manifest.read_bytes()
     if hashlib.sha256(data).hexdigest() != PIN:
-        raise ValueError("Reference A manifest SHA-256 mismatch")
+        raise ValueError("Evaluation data manifest SHA-256 mismatch")
     info = json.loads(data)
     expected = info["files"]
     if (info["version"] != VERSION or len(expected) != COUNT
             or sum(item["size"] for item in expected.values()) != SIZE
             or paths.keys() != set(expected) | {"README.md"}):
-        raise ValueError("Unexpected Reference A inventory")
+        raise ValueError("Unexpected Multi-Object evaluation data inventory")
     for name, path in paths.items():
         if name in expected and path.stat().st_size != expected[name]["size"]:
             raise ValueError(f"Size mismatch: {name}")
@@ -140,8 +140,8 @@ def main():
     try:
         install(args.resources, args.archive, args.check_only)
     except (OSError, EOFError, ValueError, tarfile.TarError, subprocess.CalledProcessError) as error:
-        parser.exit(1, f"Reference A: {error}\n")
-    print(f"Verified {VERSION}: {COUNT} files, {SIZE} bytes in {args.resources}")
+        parser.exit(1, f"Multi-Object evaluation data: {error}\n")
+    print(f"Verified {COUNT:,} Multi-Object evaluation files ({SIZE:,} bytes) in {args.resources}")
 
 
 if __name__ == "__main__":

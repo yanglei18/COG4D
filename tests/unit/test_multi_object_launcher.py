@@ -11,10 +11,21 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 LAUNCHERS = ("run_multi_object.sh", "run_g49_a.sh")
 
 
-@pytest.mark.parametrize("mode", ["check", "predict", "evaluate"])
-def test_multi_object_launcher(tmp_path: Path, mode: str) -> None:
+@pytest.mark.parametrize(
+    ("mode", "data_vars"),
+    [
+        ("check", ()),
+        ("predict", ()),
+        ("evaluate", ("EVAL_DATA",)),
+        ("evaluate", ("REFERENCE_A",)),
+        ("evaluate", ("EVAL_DATA", "REFERENCE_A")),
+    ],
+)
+def test_multi_object_launcher(tmp_path: Path, mode: str, data_vars: tuple[str, ...]) -> None:
     env = os.environ.copy()
-    for key in ("SENSOR", "BACKENDS", "WEIGHTS", "MAIN", "SAM3D", "REFERENCE_A"):
+    for key in ("EVAL_DATA", "REFERENCE_A"):
+        env.pop(key, None)
+    for key in ("SENSOR", "BACKENDS", "WEIGHTS", "MAIN", "SAM3D", *data_vars):
         env[key] = str(tmp_path / f"test {key}")
     output = str(tmp_path / "new output")
     # Trace arguments at both process boundaries, including paths with spaces.
@@ -25,9 +36,14 @@ def test_multi_object_launcher(tmp_path: Path, mode: str) -> None:
     env["PATH"] = f"{tmp_path}{os.pathsep}{env['PATH']}"
     expected = []
     if mode == "evaluate":
+        data = env[data_vars[0]]
+        Path(data).mkdir()
+        (Path(data) / "reference-a.json").touch()
         expected += [
+            "python", str(SCRIPTS / "download_reference.py"),
+            "--resources", data, "--check-only",
             "python", str(SCRIPTS / "check_reference.py"),
-            "--resources", env["REFERENCE_A"], "--sensor", env["SENSOR"],
+            "--resources", data, "--sensor", env["SENSOR"],
         ]
     expected += [
         "python", str(SCRIPTS / "setup_backends.py"),
@@ -42,10 +58,23 @@ def test_multi_object_launcher(tmp_path: Path, mode: str) -> None:
     if mode == "check":
         expected.append("--check-only")
     elif mode == "evaluate":
-        expected += ["--resources", env["REFERENCE_A"]]
+        expected += ["--resources", data]
     for name in LAUNCHERS:
         result = subprocess.run(
             ["bash", str(SCRIPTS / name), mode, output],
             cwd=tmp_path, env=env, check=True, text=True, capture_output=True,
         )
         assert result.stdout.splitlines() == expected
+
+
+def test_missing_evaluation_data_points_to_public_variable(tmp_path: Path) -> None:
+    env = os.environ.copy()
+    for key in ("EVAL_DATA", "REFERENCE_A"):
+        env.pop(key, None)
+    result = subprocess.run(
+        ["bash", str(SCRIPTS / LAUNCHERS[0]), "evaluate", str(tmp_path / "output")],
+        env=env, text=True, capture_output=True,
+    )
+    assert result.returncode != 0
+    assert "Set EVAL_DATA" in result.stderr
+    assert "REFERENCE_A" not in result.stderr
