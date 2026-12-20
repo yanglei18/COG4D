@@ -28,11 +28,13 @@
 **COG4D reconstructs moving objects from a single RGB video.** It estimates each object's complete 3D shape, including surfaces hidden from the camera, and tracks how that shape moves through the scene.
 
 <p align="center">
-  <a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4"><strong>▶ Preview (0:30)</strong></a> &nbsp;·&nbsp;
+  <a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4?v=8.0"><strong>▶ Watch (0:30)</strong></a> &nbsp;·&nbsp;
   <a href="https://yanglei18.github.io/COG4D-project/?scene=box#explorer">Explore in 4D</a>
 </p>
 
-<a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4"><img src="assets/readme/preview.webp" width="100%" alt="Watch the 30-second preview. A gripper turns a box. Frame-by-frame estimates change from 0.93× to 1.11×, while COG4D keeps one scale throughout the turn."></a>
+<a href="https://yanglei18.github.io/COG4D-project/assets/preview.mp4?v=8.0"><img src="assets/readme/preview.webp" width="100%" alt="Watch the 30-second comparison. The same box turns in both views. Its estimated size grows by 19.4% on the left and stays constant with COG4D on the right."></a>
+
+**The box turns, but it shouldn’t grow.** In this [replay](https://yanglei18.github.io/COG4D-project/#grounding), the frame-wise estimate of its size grows by **19.4%** from frame 28 to 36. COG4D fits one scale for the whole track, so only the pose changes.
 
 <p align="center">
   <a href="#how-it-works">Method</a> &nbsp;·&nbsp;
@@ -63,7 +65,7 @@ Each clip shows the input video on the left and our reconstruction on the right.
 
 ## How it works
 
-When a box slides behind another object, a single visible corner can fit several poses. COG4D keeps **the same shape and scale throughout the video**, so clearer views before and after the occlusion help place the box in those ambiguous frames.
+In [frame 28](https://yanglei18.github.io/COG4D-project/?fit=28#grounding), the gripper hides part of the box. Fitting that frame alone selects match set **B**. With clearer views later in the video, COG4D selects **C** from the same three candidates. This is how the rest of the track helps resolve an ambiguous view.
 
 [![COG4D pipeline from the paper. Scene decomposition and object completion feed the correspondence and trajectory solver.](assets/readme/framework.png)](https://yanglei18.github.io/COG4D-project/#method)
 
@@ -71,7 +73,7 @@ When a box slides behind another object, a single visible corner can fit several
 2. **Recover its shape.** We [select a clear view](multi_object/round3/src/cog4d/decomposition/reference_selection.py) of the object and use SAM 3D to predict its complete geometry.
 3. **Fit the shape to the video.** MASt3R matches rendered views of the object to the video frames. Each rendered pixel points back to the 3D model, so we can [pair points on the model with points in the scene](multi_object/round3/src/cog4d/correspondence/lifting.py). The [solver](multi_object/round3/src/cog4d/grounding/optimizer.py) alternates between choosing these matches and refining the object's scale and trajectory.
 
-[Compare frame-wise and track-level fits](https://yanglei18.github.io/COG4D-project/#grounding) · [Inspect the candidate matches for frame 28](https://yanglei18.github.io/COG4D-project/?fit=28#grounding)
+On Multi-Object, keeping the completed shapes and candidate matches fixed, track-level joint grounding raises the scene-grounded F-score from **0.6770 to 0.8939** ([paper, Table 3](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf)).
 
 ## Multi-Object results
 
