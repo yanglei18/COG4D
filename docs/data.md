@@ -44,7 +44,7 @@ export SENSOR=/absolute/path/to/parent/of/ball
 ## Verify the RGB files
 
 From the repository root, compare the original PNG bytes against the
-[frame hashes](../multi_object/round3/seven.json) before running inference.
+[frame hashes](../multi_object/frames.json) before running inference.
 This check needs only Python. Re-encoding a PNG can change its SHA-256
 even if the decoded pixels match.
 
@@ -56,7 +56,7 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
-scenes = json.loads(Path("multi_object/round3/seven.json").read_bytes())["scenes"]
+scenes = json.loads(Path("multi_object/frames.json").read_bytes())["scenes"]
 count = 0
 for name, meta in scenes.items():
     folder = root / name / "unpacked/unpack_cam_1_sync/color"
@@ -89,48 +89,40 @@ python scripts/download_reference.py --resources "$EVAL_DATA"
 python scripts/check_reference.py --resources "$EVAL_DATA" --sensor "$SENSOR"
 ```
 
-The archive is about 147 MiB. Allow 600 MiB for download and extraction.
+The evaluation archive is about 147 MiB. Allow 600 MiB for download and extraction.
 To use a downloaded copy, add `--archive /path/to/archive.tar.gz` to
 the first Python command. To recheck installed files offline, add `--check-only`
 instead. The downloader checks the pinned manifest and all 10,173 file hashes.
-The [data tag](https://github.com/yanglei18/COG4D/tree/reference-a-v1)
-contains constant-gray geometry, binary masks, camera poses, scales and
-evaluation metadata. Only the poses are needed from each camera NPZ.
 
-Keep the extracted directory structure intact.
+Keep the extracted files together. The evaluator reads three kinds of data.
 
-| Under `$EVAL_DATA` | Required contents |
+| Source | Contents |
 | --- | --- |
-| `goal23_20261215/` | `paired/COG4D-Multi-Object-pseudoGT-v0.1/A/gt_manifest.json`, 1,939 object clouds, seven static anchors and `MaskExport/masks/index.json` with the linked nonempty masks |
-| `goal49_20261216/` | `rig/rig.json` and `reference/hybrid.json` |
-| `goal05_20261215/reference/` | Seven `replay/<scene>.json` files and 991 camera NPZ/scale JSON pairs across `run6` through `run9` |
+| Evaluation geometry | 1,939 object point clouds, seven static scene anchors and binary masks |
+| Cameras | Camera rig, poses and scales for 991 frames across seven sequences |
+| Original 4DPM archive | 2,756 depth PNGs covering the 689 frames with multiple objects, from cameras 0–3 |
 
-The evaluator also reads 2,756 depth PNGs for 689 multi-object frames
-from `$SENSOR/<scene>/unpacked/unpack_cam_<0..3>_sync/depth/<frame>.png`.
-Keep these files for evaluation. Reconstruction uses camera 1 RGB only.
-
-The second command checks the reference manifest, clouds, camera records,
-scale fields, relevant masks and depth files before GPU inference.
-The frozen SHA-256 of `gt_manifest.json` is
-`653352a519bb04aa181a90aad78f93be12a8a92d34df5b649b2a576dd8a574ea`.
-The public bundle also pins the replay manifests and scale sidecars.
-For provenance, the [export script](../scripts/package_reference.py)
-shows exactly which fields the authors retained from the original archives.
-Reproducing the benchmark only requires the public download and sensor data.
+The [input check](../scripts/check_reference.py) verifies the geometry, camera
+records, masks and depth files. If a depth image is missing, check
+`$SENSOR/<scene>/unpacked/unpack_cam_<0..3>_sync/depth/<frame>.png`.
+The [export script](../scripts/package_reference.py) documents how we prepared
+the evaluation data.
 
 ## Score saved predictions
 
-First [download the evaluation data](#evaluation-data) and set `EVAL_DATA` as shown above.
-To score an existing prediction-only run, use the evaluator and compiled
-renderer inside the output directory created by the [runner](multi-object.md#run).
-For example, if the output directory was `$WORK/predictions`, run
+If you already ran `predict`, keep the output directory intact. Set `SENSOR`,
+`SAM3D` and [`EVAL_DATA`](#evaluation-data) in the same shell. Use the
+evaluator and renderer from your own reconstruction run.
 
-```sh
+```bash
 OUT="$WORK/predictions"
-PREDICTIONS="$OUT/multi_object/goal50_20261216/r1"
-"$SAM3D/bin/python" "$OUT/benchmark/evaluate.py" "$PREDICTIONS" --resources "$EVAL_DATA" --sensor "$SENSOR" --check-only
+"$SAM3D/bin/python" -B "$OUT/benchmark/evaluate.py" "$OUT"/multi_object/*/r1 \
+  --resources "$EVAL_DATA" --sensor "$SENSOR" --check-only
 ```
 
-This checks the manifests and linked files without computing scores.
-Remove `--check-only` to evaluate the trial once. The scorer refuses
-to overwrite a previous evaluation.
+The command checks the files without fitting geometry. Remove `--check-only`
+to compute the scores. For a repeated run, replace `r1` with the trial you want
+to score. The evaluator writes `evaluation/align.json` and
+`evaluation/scores.json` in that trial directory and refuses to overwrite
+previous results. The [combined run](multi-object.md#run) also produces a
+top-level `summary.json`.

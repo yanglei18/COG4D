@@ -7,13 +7,14 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+DRIVER = ROOT / "multi_object/workers/goal50_20261216"
 GT = "goal23_20261215/paired/COG4D-Multi-Object-pseudoGT-v0.1/A"
 MASKS = "goal23_20261215/MaskExport/masks"
 REPLAY = "goal05_20261215/reference"
 
 
 def check(resources, sensor):
-    pins = json.loads((ROOT / "multi_object/goal50_20261216/frozen.json").read_bytes())
+    pins = json.loads((DRIVER / "frozen.json").read_bytes())
 
     def file(base, rel, expected=None):
         path = (base / rel).resolve()

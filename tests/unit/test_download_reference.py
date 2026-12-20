@@ -1,4 +1,4 @@
-"""Offline tests for the public Reference A installer."""
+"""Offline tests for the Multi-Object evaluation data installer."""
 
 import hashlib
 import io

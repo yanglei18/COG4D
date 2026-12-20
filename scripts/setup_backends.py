@@ -46,7 +46,7 @@ def prepare(folder, name, pin):
         if name == "mast3r":
             git(tmp, "submodule", "update", "--init", "--recursive")
         if name in ("sam3", "sam-3d-objects", "MoGe"):
-            patch = ROOT / "patches" / name / "g49.patch"
+            patch = ROOT / "patches" / name / "multi-object.patch"
             git(tmp, "apply", "--whitespace=nowarn", str(patch))
         check(tmp, name, pin)
         if folder.exists() or folder.is_symlink():

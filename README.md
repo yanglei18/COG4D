@@ -21,7 +21,7 @@
 <p align="center">
   <a href="https://yanglei18.github.io/COG4D-project/"><img src="assets/readme/project.svg" alt="Project page"></a>
   <a href="https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf"><img src="assets/readme/paper.svg" alt="Paper and supplementary material"></a>
-  <a href="https://yanglei18.github.io/COG4D-project/?v=7.0#overview"><img src="assets/readme/video.svg" alt="Watch the three-minute COG4D V7.0 film with English or Chinese captions"></a>
+  <a href="https://yanglei18.github.io/COG4D-project/#overview"><img src="assets/readme/video.svg" alt="Watch the three-minute COG4D overview with English or Chinese captions"></a>
   <a href="https://yanglei18.github.io/COG4D-project/?scene=spin&amp;paths=1#explorer"><img src="assets/readme/explorer.svg" alt="Open the interactive 4D Explorer"></a>
 </p>
 
@@ -48,7 +48,7 @@ Each clip shows the input video on the left and our reconstruction on the right.
   <a href="https://yanglei18.github.io/COG4D-project/?scene=crossing&amp;paths=1#explorer"><img src="assets/readme/crossing.webp" width="49%" alt="City traffic. A silver sedan pulls ahead of a dark SUV."></a>
 </p>
 
-[All demos](https://yanglei18.github.io/COG4D-project/#demos) · [Three-minute overview with English and Chinese captions](https://yanglei18.github.io/COG4D-project/?v=7.0#overview) · [1080p video](https://yanglei18.github.io/COG4D-project/assets/overview.mp4?v=7.0)
+[All demos](https://yanglei18.github.io/COG4D-project/#demos) · [Three-minute overview with English and Chinese captions](https://yanglei18.github.io/COG4D-project/#overview) · [1080p video](https://yanglei18.github.io/COG4D-project/assets/overview.mp4)
 
 ## How it works
 
@@ -57,8 +57,8 @@ In [frame 28](https://yanglei18.github.io/COG4D-project/?fit=28#grounding), the 
 [![COG4D pipeline from the paper. Scene decomposition and object completion feed the correspondence and trajectory solver.](assets/readme/framework.png)](https://yanglei18.github.io/COG4D-project/#method)
 
 1. **Track each object.** SAM 3 follows the object through the video. Scene pointmaps tell us where its visible pixels lie in 3D.
-2. **Recover its shape.** We [select a clear view](multi_object/round3/src/cog4d/decomposition/reference_selection.py) of the object and use SAM 3D to predict its complete geometry.
-3. **Fit the shape to the video.** MASt3R matches rendered views of the object to the video frames. Each rendered pixel points back to the 3D model, so we can [pair points on the model with points in the scene](multi_object/round3/src/cog4d/correspondence/lifting.py). The [solver](multi_object/round3/src/cog4d/grounding/optimizer.py) alternates between choosing these matches and refining the object's scale and trajectory.
+2. **Recover its shape.** We [select a clear view](multi_object/workers/round3/src/cog4d/decomposition/reference_selection.py) of the object and use SAM 3D to predict its complete geometry.
+3. **Fit the shape to the video.** MASt3R matches rendered views of the object to the video frames. Each rendered pixel points back to the 3D model, so we can [pair points on the model with points in the scene](multi_object/workers/round3/src/cog4d/correspondence/lifting.py). The [solver](multi_object/workers/round3/src/cog4d/grounding/optimizer.py) alternates between choosing these matches and refining the object's scale and trajectory.
 
 On Multi-Object, keeping the completed shapes and candidate matches fixed, track-level joint grounding raises the scene-grounded F-score from **0.6770 to 0.8939** ([paper, Table 3](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf)).
 
@@ -86,7 +86,7 @@ git clone --depth 1 https://github.com/yanglei18/COG4D.git
 cd COG4D
 ```
 
-1. [Set up the Linux environment](docs/environment.md) with Python 3.11 and CUDA.
+1. [Set up the Linux environment](docs/environment.md) with Python 3.11 and CUDA. The [configuration guide](configs/README.md) lists the required package and model versions.
 2. [Download the model weights](docs/models.md). SAM 3 and SAM 3D Objects each require access approval.
 3. [Download Multi-Object](docs/data.md#download-multi-object) and set `SENSOR` to the folder containing the seven sequences.
 
@@ -113,7 +113,7 @@ python scripts/download_reference.py --resources "$EVAL_DATA"
 bash scripts/run_multi_object.sh evaluate "$WORK/scored"
 ```
 
-Compare `$WORK/scored/summary.json` with our [per-sequence results](docs/multi-object.md#evaluation). The paper used a different set of reference surfaces.
+Compare `$WORK/scored/summary.json` with our [per-sequence results](results/multi-object/clean-install/README.md). The paper used a different set of reference surfaces.
 
 ## License and acknowledgments
 

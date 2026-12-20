@@ -3,11 +3,10 @@ __pycache__/
 *.so
 .DS_Store
 .venv/
-multi_object/mo90/
-multi_object/goal46_20261216/shape/draw.sha256
-multi_object/goal50_20261216/r[123]/
-multi_object/goal50_20261216/.g50-npy/
-multi_object/.g50-npy/
+multi_object/**/mo90/
+multi_object/**/shape/draw.sha256
+multi_object/**/r[123]/
+multi_object/**/.g50-npy/
 *.log
 *.ckpt
 *.safetensors
@@ -24,5 +23,6 @@ third_party/
 weights/
 data/
 reference_a/
+multi-object-eval/
 *.pem
 *.key

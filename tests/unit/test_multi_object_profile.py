@@ -1,4 +1,4 @@
-"""Contract tests for the independent G49-A execution path."""
+"""Contract tests for the Multi-Object reconstruction pipeline."""
 
 import argparse
 import json

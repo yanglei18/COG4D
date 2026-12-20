@@ -20,7 +20,7 @@ mkdir -p "$WORK/envs"
 python3.11 -m venv "$WORK/envs/driver"
 source "$WORK/envs/driver/bin/activate"
 python -m pip install -c configs/multi-object/installed/driver.txt .
-cog4d reconstruct --help
+bash scripts/run_multi_object.sh --help
 python scripts/verify_release.py
 ```
 

@@ -1,4 +1,4 @@
-"""Exercise the Reference A allowlist and release archive writer."""
+"""Test which Multi-Object evaluation files go into the public archive."""
 
 import hashlib
 import io

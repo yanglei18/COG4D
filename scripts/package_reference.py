@@ -1,4 +1,4 @@
-"""Maintainer export from the original G49-A resources, excluding sensor data.
+"""Export the Multi-Object evaluation data without the original sensor images.
 
 Run with --resources ROOT --output NEW_DIR. Use download_reference.py to
 install the public data instead. This export needs the full camera archives.
@@ -16,7 +16,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from check_reference import GT, MASKS, REPLAY, ROOT
+from check_reference import DRIVER, GT, MASKS, REPLAY
 from download_reference import MANIFEST, PIN, VERSION
 
 # SHA-256 of sorted "relative_path sha256\n" lines for unpinned metadata.
@@ -205,7 +205,7 @@ def main():
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     root = args.resources.resolve()
-    pins = json.loads((ROOT / "multi_object/goal50_20261216/frozen.json").read_bytes())
+    pins = json.loads((DRIVER / "frozen.json").read_bytes())
     generated = {}
     files = inventory(root, pins, generated)
     package(root, args.output, files, generated)

@@ -17,11 +17,11 @@ Each patch targets the revision recorded in [backends.json](configs/multi-object
 The patches only apply to the separate backend checkouts. The corresponding
 upstream license is included with each patch.
 
-| Component | Changes for the frozen environment | Terms |
+| Component | Changes for Multi-Object | Terms |
 | --- | --- | --- |
-| Microsoft MoGe | Compatibility with the installed utils3d API | [MoGe license and notices](patches/MoGe/LICENSE) |
-| SAM 3, Meta Platforms, Inc. and affiliates | Predictor, input and model-loading compatibility | [SAM License](patches/sam3/LICENSE) |
-| SAM 3D Objects, Meta Platforms, Inc. and affiliates | Local DINOv2 loading, pointmap input and inference dependencies | [SAM License](patches/sam-3d-objects/LICENSE) |
+| Microsoft MoGe | [Compatibility with the installed utils3d API](patches/MoGe/multi-object.patch) | [MoGe license and notices](patches/MoGe/LICENSE) |
+| SAM 3, Meta Platforms, Inc. and affiliates | [Predictor, input and model-loading compatibility](patches/sam3/multi-object.patch) | [SAM License](patches/sam3/LICENSE) |
+| SAM 3D Objects, Meta Platforms, Inc. and affiliates | [Local DINOv2 loading, pointmap input and inference dependencies](patches/sam-3d-objects/multi-object.patch) | [SAM License](patches/sam-3d-objects/LICENSE) |
 
 ## Separately obtained dependencies
 

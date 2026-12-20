@@ -1,22 +1,18 @@
 # Reconstruct and evaluate Multi-Object
 
-Use `scripts/run_multi_object.sh` to reconstruct all seven sequences. The paper
-uses π³ pointmaps. This release combines Pi3X, π³ and MoGe and retains the
-original per-sequence policies, camera 1 PNGs, object prompts, completion
-seeds and downstream stages. For a new video, use the regular
-`cog4d reconstruct` command with a prompt. Its generic settings differ
-from this experiment.
+The [Multi-Object launcher](../scripts/run_multi_object.sh) reconstructs the
+seven sequences from camera 1 RGB. It includes the prompts, reference-frame
+choices and completion seeds for each track. The paper uses π³ pointmaps.
+This release combines Pi3X, π³ and MoGe. See the [pipeline guide](../multi_object/README.md)
+for the code behind each step.
 
 ## Prepare the inputs
 
-Follow the [Linux environment guide](environment.md), [model guide](models.md)
-and [dataset guide](data.md). Reserve GPUs 0 through 7 for the entire run.
-The driver checks GPU availability
-and takes locks under `/tmp`. Other jobs may ignore these locks. A busy
-primary GPU can stop a later stage even if other cards are available.
-Allow about 160 GiB of free
-working space for one run and more for repeats. Use a fresh output directory
-outside the input, source and environment trees.
+Follow the [Linux environment guide](environment.md), download the
+[model weights](models.md) and extract [Multi-Object](data.md#download-multi-object).
+Use the same shell for setup and reconstruction. Allow about **160 GiB of
+working space per run**, separate from the models and dataset. Choose a new
+output directory on disk outside the source, environment and input trees.
 
 Set these variables to existing absolute paths.
 
@@ -24,35 +20,15 @@ Set these variables to existing absolute paths.
 | --- | --- |
 | `SENSOR` | Multi-Object root with `<scene>/unpacked/unpack_cam_1_sync/color/00000.png` and subsequent frames |
 | `BACKENDS` | Independent source directories `Pi3`, `MoGe`, `sam3`, `sam-3d-objects`, and `mast3r` with its `dust3r` submodule |
-| `WEIGHTS` | Checkpoint tree described below |
+| `WEIGHTS` | [Model weights and DINOv2 sources](models.md) |
 | `MAIN` | Main Python environment prefix, containing `bin/python` |
 | `SAM3D` | SAM 3, SAM 3D and evaluation environment prefix, containing `bin/python` |
 | `EVAL_DATA` | [Multi-Object evaluation data](data.md#evaluation-data), required only for scoring |
 
-The [source setup script](../scripts/setup_backends.py) pins the backend
-trees. The [downloader](../scripts/download_models.py) prepares the
-following files after model access is granted.
-
-```text
-weights/
-  pi3/model.safetensors
-  pi3/model_pi3x.safetensors
-  sam3/sam3.pt
-  mast3r/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric.pth
-  moge2/model.pt
-  dinov2/repo/hubconf.py
-  dinov2/dinov2_vitl14_reg4_pretrain.pth
-  sam3d/    # component YAML and checkpoint files for SAM 3D Objects
-```
-
-The DINOv2 repo must contain its full source tree. See the
-[SAM 3D component list](https://github.com/yanglei18/COG4D/blob/89d51a7/multi_object/sam3d_config_no_moge.yaml)
-for the exact filenames.
-
 ## Run
 
-In the driver environment, run the preflight once. Then choose one of the
-two reconstruction commands. Each command requires a new output directory.
+Check the setup first, then choose either `predict` or `evaluate`. Each
+command creates its own output directory.
 
 ```bash
 bash scripts/run_multi_object.sh check "$WORK/preflight"
@@ -66,142 +42,107 @@ python scripts/download_reference.py --resources "$EVAL_DATA"
 bash scripts/run_multi_object.sh evaluate "$WORK/scored"
 ```
 
-The preflight verifies the source and model files, compiles the renderer,
-checks all 991 RGB hashes and writes a manifest. It does not test CUDA
-inference. The `evaluate` wrapper also checks the evaluation data before launching
-the prediction workers. It then scores their output separately.
-A failed stage stops the command. Use
-the stage logs under `multi_object/goal50_20261216/r*/` to diagnose it.
-Existing output directories are never overwritten.
-
-The scheduler assigns each RGB sequence a pair of devices, then distributes
-independent completion and matching tasks across individual devices. It
-keeps one trial active at a time and waits for all required matches before
-each trajectory update. For a separate fresh run labeled r2 or r3, set
-`--first-trial 2` or `--first-trial 3` in a new output directory.
-
-The number of simultaneous jobs also depends on available **host RAM**.
-The scheduler budgets 48 GiB per front-end pair and 20 GiB per SAM 3D
-worker. The two initial full-resolution matching groups run sequentially
-below 160 GiB available. These estimates are admission checks, not hard
-memory limits. Use disk-backed working storage when possible. Output files
-on tmpfs compete with inference for RAM. `manifest.json` records the GPU
-list and hashes of generated launchers. Omitting `--gpus` uses the original
-two-device schedule.
-
-With `--gpus`, when a history mesh refinement fails the held-out improvement
-test, the parallel driver keeps that trial's unmodified history mesh. It checks
-the mesh against both input digests and records `G35 retained history mesh`
-in `steps/bridge.log`. Other rejection reasons and missing or corrupt inputs
-still stop the run. The acceptance threshold, alignment and evaluator are
-unchanged. The original two-device driver without `--gpus` still stops on
-this rejection.
+The preflight builds the renderer and checks the model files, sources and
+all 991 input images. CUDA inference starts with `predict` or `evaluate`.
+The latter checks the evaluation data before reconstruction and scores the
+predictions afterwards. If you already ran `predict`, you can
+[score the saved predictions](data.md#score-saved-predictions) directly.
 
 ### Runtime
 
-On eight dedicated RTX 3090s, reconstruction took about two hours for
-991 frames across seven sequences. See the [timing breakdown](../results/g49-a-8gpu/run.json)
-for the hardware configuration and stage timings.
+On eight dedicated RTX 3090s, reconstruction took about two hours for 991
+frames across seven sequences. See the [stage timings](../results/multi-object/8-gpu/run.json).
+The launcher uses GPUs 0–7 by default. To select other devices, pass
+distinct single-digit GPU IDs in pairs. For example, to use four GPUs, run
+
+```bash
+bash scripts/run_multi_object.sh predict "$WORK/four-gpu" --gpus 0,1,2,3
+```
+
+Reserve the selected devices for the entire run. The scheduler assigns a
+GPU pair to each active sequence, then shares completion and matching jobs
+among individual GPUs. It budgets 48 GiB of host RAM per front-end pair and
+20 GiB per SAM 3D worker. With less than 160 GiB available, it runs the two
+initial full-resolution matching groups in sequence.
 
 ### Accelerated matching
 
-The launcher selects the Multi-Object settings automatically. For custom GPU
-assignments or repeated runs, use the underlying command below. The profile
-name `g49-a` identifies the configuration used in the published run records.
+Each MASt3R worker loads its weights once and takes the next six image pairs
+when free. The launcher restores the original pair order before lifting
+matches into 3D. Keep `--mast3r-batch-size 1` for reproduction. Larger
+batches (2–32) process equal-sized pairs together and can change the matches.
+Stage logs include the device assignments and request counts under
+`resident_mast3r`. The file `diagnostics/correspondence_timings.json` records
+matching and validation times.
 
-```bash
-cog4d reconstruct "$SENSOR" "$WORK/predictions" --profile g49-a \
-  --backends "$BACKENDS" --weights "$WEIGHTS" \
-  --main-env "$MAIN" --sam3d-env "$SAM3D" \
-  --gpus 0,1,2,3,4,5,6,7 --mast3r-batch-size 1
-```
-
-Each active MASt3R worker loads the weights once per matcher lifetime.
-During initial matching, free workers take the next group of six pairs.
-The parent restores request order before the frozen code lifts the matches
-into 3D. If the two geometry groups run concurrently, they receive disjoint
-device lists. Busy or locked auxiliary devices are skipped. The retry and
-object-level stages keep one worker per active job. Models are released
-when that matcher closes. No predictions are shared across trials.
-
-Use **1** to preserve the original per-pair forward pass. The scheduling
-group size and the neural network batch size are independent. Values from 2
-to 32 batch equal-sized image pairs and can change reciprocal matches.
-Treat these as separate experiments. Omitting `--mast3r-batch-size` leaves
-the original matching worker in place, even with `--gpus`.
-
-The run manifest records the selected mode, batch size and launcher hashes.
-Look for `resident_mast3r` in each stage log for the actual devices, request
-count, per-device cumulative counts and worker time. Use
-`diagnostics/correspondence_timings.json` for stage timings including
-validation. A matching speedup only applies to that part of reconstruction.
-
-The raw CLI accepts `--resources "$EVAL_DATA"` for scoring and
-`--trials 3` for three sequential trials. Its evaluator checks resources
-after prediction. Use the [evaluation data check](data.md#evaluation-data)
-before launching with the raw CLI.
+For independent repeats, add `--trials 3` to the reconstruction command.
+The launcher runs each trial from RGB in turn. Use `--first-trial 2` or
+`--first-trial 3` to start at a later trial number in a fresh output directory.
+The available trial labels are `r1`, `r2` and `r3`.
 
 ## Read the results
 
-* `manifest.json` identifies the release, runtime source snapshot, seed,
-  weights and compiled renderer.
-* `multi_object/goal50_20261216/rN/fixed_R.json` identifies each trial's
-  final meshes and frame poses. `evaluation/scores.json` contains its
-  per-observation scores when evaluation is enabled.
-* When scoring is enabled, `summary.json` reports each successful trial and sequence, including
-  failures, means, sample standard deviations and differences from the
-  historical two-run mean. One trial has no sample standard deviation.
-  Check the number of completed trials before reporting a result.
+| File | Contents |
+| --- | --- |
+| `manifest.json` | Input paths, seed, devices, model hashes and renderer version |
+| `multi_object/*/r1/fixed_R.json` | Mesh paths and per-frame poses for the first trial |
+| `multi_object/*/r1/evaluation/scores.json` | Scores for each object and frame after evaluation |
+| `summary.json` | Sequence scores, failure counts and averages from `evaluate`, with sample standard deviations for multiple trials |
+
+To locate the meshes and poses for every completed trial, run
+
+```bash
+find "$WORK/predictions/multi_object" -name fixed_R.json
+```
+
+If a stage stops, check the logs in its trial directory. When a mesh
+refinement fails the held-out improvement test, the parallel driver checks
+both input hashes, retains the original mesh and records the decision in
+`steps/bridge.log`. Missing or corrupt inputs stop the run.
 
 ### Evaluation
 
-The [per-sequence results from a clean installation](../results/g49-a-public/README.md)
-cover 15 objects and 1,939 object-frame observations across seven sequences.
-Keep original OA at 1 cm separate from diagnostic OA with
-stronger alignment and visibility filtering. SG uses 3 cm. The
-[recorded eight-GPU run](../results/g49-a-8gpu/summary.json) scored
-0.82084, 0.89825 and 0.90232 respectively. Both runs use the [evaluation data](data.md#evaluation-data)
-rebuilt for this release. The paper used different reference surfaces.
+The [per-sequence scores](../results/multi-object/clean-install/README.md)
+cover 15 tracks and 1,939 object-frame observations. Compare full-surface OA
+and visibility-filtered OA separately. Both use 1 cm. SG uses 3 cm.
+The [dedicated eight-GPU run](../results/multi-object/8-gpu/summary.json)
+scored 0.82084, 0.89825 and 0.90232 respectively. Both runs use the
+[evaluation data](data.md#evaluation-data) rebuilt for this release.
+The paper used different reference surfaces.
 
 ### Verify the saved measurements
 
-Run `python scripts/verify_release.py` from the checkout. It verifies
-the measured package files and archive, checks all 1,939 ordered IDs,
-recomputes the per-frame F-scores and checks 207 comparisons against
-the two earlier runs. The [rows](../results/g49-a-8gpu/rows.json) use the
-`COLUMNS` order in [report.py](../benchmark/report.py). The fresh run
-uses its own `r1` directory. The two historical repeats live under
-`benchmark/` and are separate experiments.
+```bash
+python scripts/verify_release.py
+```
 
-The [source record](../results/g49-a-8gpu/source.json) identifies the
-experimental wheel and its 222 package files. The distribution metadata
-and documentation have since changed. To compare an installed build,
-run `python scripts/verify_release.py --wheel /path/to/cog4d.whl`.
-This compares the complete `cog4d/` payload. The
-[run record](../results/g49-a-8gpu/run.json) preserves the hardware,
-configuration and timers with host paths removed. Its native Git ID
-includes non-runtime files from the original machine. Public setup checks
-the pinned Python files and SAM vocabulary directly and omits an unrelated
-standalone demonstration script from the original SAM directory.
+This checks the [package files](../results/multi-object/8-gpu/source.json),
+worker archive and all 1,939 object-frame IDs. It recomputes F-scores from
+[precision and recall](../results/multi-object/8-gpu/rows.json) and checks
+207 comparisons with [two earlier runs](../benchmark/README.md).
+To compare the code in a local build as well, add `--wheel /path/to/cog4d.whl`.
 
 ## Frozen code and worker compatibility
 
-The package includes a Git archive of `multi_object` and `benchmark`
-from [89d51a7](https://github.com/yanglei18/COG4D/tree/89d51a7).
-To check or rebuild it from a checkout of the public repository, run
+The installed package unpacks the [worker snapshot](https://github.com/yanglei18/COG4D/tree/89d51a7b16ac929b5d3ce5004391e9da972e476f)
+into each new output directory. It sets up the workers' imports and mount
+points inside a Linux sandbox. The [environment guide](environment.md)
+lists all required dependencies. The output directory can contain third-party
+source code and dataset files, so share only the results you intend to publish.
+
+<details>
+<summary>Verify the worker archive from Git history</summary>
+
+Use a checkout containing the snapshot commit. If you cloned with
+`--depth 1`, fetch the snapshot first.
 
 ```bash
-git archive --format=tar 89d51a7b16ac929b5d3ce5004391e9da972e476f multi_object benchmark | gzip -n > g49-a.tar.gz
-gzip -dc g49-a.tar.gz | sha256sum
+snapshot=89d51a7b16ac929b5d3ce5004391e9da972e476f
+git cat-file -e "$snapshot^{commit}" 2>/dev/null || git fetch --depth 1 origin "$snapshot"
+git archive --format=tar "$snapshot" multi_object benchmark | sha256sum
 ```
 
 The expected tar digest is
 `bdd060bbe0afaafa1500e88de0cdbdd62cfd3c9df2d2eb3ee3081b39055d2433`.
-The archive is unpacked under the new output directory. Its versioned
-workers retain their original import names and checksums. Within the
-prediction namespace, `mo90/SAM4D` points to a private runtime snapshot
-of the COG4D adapters, thin import aliases and four upstream source
-trees. No SAM4D checkout, Python installation or environment script is
-required. The snapshot's own Git ID is recorded. Do not redistribute
-the output directory as a code release, since it contains third-party
-sources and may contain dataset material.
+
+</details>

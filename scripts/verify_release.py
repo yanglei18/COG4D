@@ -12,7 +12,7 @@ import zipfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "results/g49-a-8gpu"
+RESULTS = ROOT / "results/multi-object/8-gpu"
 
 
 def require(ok, message):
@@ -47,7 +47,7 @@ def checked_groups(report, folder):
     summary = json.loads((folder / "summary.json").read_bytes())
     for key in ("reference", "protocol"):
         require(summary[key] == report["LOCK"][key], f"Unexpected {key}")
-    driver = ROOT / "multi_object/goal50_20261216"
+    driver = ROOT / "multi_object/workers/goal50_20261216"
     for name, rel in (("frozen", "frozen.json"), ("script", "evaluation/score.py")):
         check_bytes((driver / rel).read_bytes(), summary[name], rel)
     rows = json.loads((folder / "rows.json").read_bytes())
@@ -89,8 +89,8 @@ def verify_scores():
     require(len(seen) == 207, "Incomplete comparison table")
     oa, visible, sg = groups["ALL", "ALL"][4::3]
     print(f"7 sequences, 15 objects, {groups['ALL', 'ALL'][0]} observations, {len(seen)} comparisons.")
-    print(f"Frozen: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
-    folder = RESULTS.parent / "g49-a-public"
+    print(f"Eight GPUs: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
+    folder = RESULTS.parent / "clean-install"
     for name, digest in {
         "rows.json": "250561fc74caa786756e6f298c51c81623a4d6d5ca4a1f61c0fab3a91cf34e19",
         "summary.json": "a39663ed02708d425e467b61aa990d8163a8e71b7f9c4a8067b9d2f438c7bd59",

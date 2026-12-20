@@ -21,13 +21,20 @@ LAUNCHERS = ("run_multi_object.sh", "run_g49_a.sh")
         ("evaluate", ("EVAL_DATA", "REFERENCE_A")),
     ],
 )
-def test_multi_object_launcher(tmp_path: Path, mode: str, data_vars: tuple[str, ...]) -> None:
+@pytest.mark.parametrize("custom", [False, True])
+def test_multi_object_launcher(
+    tmp_path: Path, mode: str, data_vars: tuple[str, ...], custom: bool
+) -> None:
     env = os.environ.copy()
     for key in ("EVAL_DATA", "REFERENCE_A"):
         env.pop(key, None)
     for key in ("SENSOR", "BACKENDS", "WEIGHTS", "MAIN", "SAM3D", *data_vars):
         env[key] = str(tmp_path / f"test {key}")
     output = str(tmp_path / "new output")
+    devices = "2,3" if custom else "0,1,2,3,4,5,6,7"
+    batch = "2" if custom else "1"
+    repeats = ["--first-trial", "2", "--trials", "2"] if custom else []
+    options = [*repeats, "--mast3r-batch-size", batch, "--gpus", devices] if custom else []
     # Trace arguments at both process boundaries, including paths with spaces.
     for name in ("python", "cog4d"):
         stub = tmp_path / name
@@ -53,7 +60,7 @@ def test_multi_object_launcher(tmp_path: Path, mode: str, data_vars: tuple[str, 
         "cog4d", "reconstruct", env["SENSOR"], output, "--profile", "g49-a",
         "--backends", env["BACKENDS"], "--weights", env["WEIGHTS"],
         "--main-env", env["MAIN"], "--sam3d-env", env["SAM3D"],
-        "--gpus", "0,1,2,3,4,5,6,7", "--mast3r-batch-size", "1",
+        "--gpus", devices, "--mast3r-batch-size", batch, *repeats,
     ]
     if mode == "check":
         expected.append("--check-only")
@@ -61,10 +68,20 @@ def test_multi_object_launcher(tmp_path: Path, mode: str, data_vars: tuple[str, 
         expected += ["--resources", data]
     for name in LAUNCHERS:
         result = subprocess.run(
-            ["bash", str(SCRIPTS / name), mode, output],
+            ["bash", str(SCRIPTS / name), mode, output, *options],
             cwd=tmp_path, env=env, check=True, text=True, capture_output=True,
         )
         assert result.stdout.splitlines() == expected
+
+
+@pytest.mark.parametrize("options", [["--gpus"], ["--profile", "unknown"]])
+def test_launcher_rejects_missing_or_unknown_options(tmp_path: Path, options: list[str]) -> None:
+    result = subprocess.run(
+        ["bash", str(SCRIPTS / LAUNCHERS[0]), "predict", str(tmp_path / "out"), *options],
+        text=True, capture_output=True,
+    )
+    assert result.returncode == 2
+    assert "Usage:" in result.stderr
 
 
 def test_missing_evaluation_data_points_to_public_variable(tmp_path: Path) -> None:

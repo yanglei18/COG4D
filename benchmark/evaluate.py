@@ -1,4 +1,4 @@
-"""Evaluate fixed Multi-Object predictions on the local G49-A reference assets."""
+"""Score saved Multi-Object predictions using the evaluation data and sensor files."""
 import argparse
 from collections import Counter
 import hashlib
@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 
 import report
 
-CODE = Path(__file__).resolve().parents[1] / "multi_object"
+CODE = Path(__file__).resolve().parents[1] / "multi_object" / "workers"
 SCORER = CODE / "goal50_20261216/evaluation/score.py"
 GT = "goal23_20261215/paired/COG4D-Multi-Object-pseudoGT-v0.1/A"
 MASKS = "goal23_20261215/MaskExport/masks"
@@ -109,7 +109,7 @@ def inputs(predictions, resources, sensor, listing):
                     if camera["pixels"]:
                         file("mask", "resources", f"{MASKS}/{camera['path']}", camera["sha256"])
     report.check(counts["cloud"] == 1946 and counts["camera"] == 991 and counts["depth"] == 2756,
-                 "Unexpected G49-A reference counts")
+                 "Unexpected Multi-Object reference counts")
     return counts
 
 
