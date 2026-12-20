@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results/multi-object/8-gpu"
 RUNTIME_UPDATES = {
     f"cog4d/runtime/{module}.py" for module in
-    ("g49", "g49_bundle", "g49_match", "g49_outputs", "g49_parallel", "g49_resume",
+    ("g49", "g49_bundle", "g49_match", "g49_outputs", "g49_parallel", "g49_projection", "g49_resume",
      "g49_scenes", "g49_schedule", "multi_object_spec", "reconstruct")
 }
 

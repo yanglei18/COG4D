@@ -63,6 +63,7 @@ def _resident_files(driver: Path, devices: list[str], batch: int) -> dict[Path, 
         folder / path.name: path.read_text()
         for path in (
             src / "runtime/g49_match.py",
+            src / "runtime/g49_projection.py",
             src / "backends/mast3r_pool.py",
             src / "workers/mast3r_worker.py",
             src / "workers/mast3r_service_worker.py",
@@ -118,6 +119,55 @@ def _resident_files(driver: Path, devices: list[str], batch: int) -> dict[Path, 
     return files
 
 
+def _mask_script(text: str) -> str:
+    """Each scene has a separate input and output. Join all writers before pre."""
+    start = "    for s in pan spin multi_obj; do\n"
+    end = ' "base/mask_$s"\n    done\n'
+    text = _once(text, start, "    pids=()\n" + start + "      (\n")
+    return _once(text, end, ''' "base/mask_$s"
+      ) &
+      pids+=("$!")
+    done
+    rc=0
+    for pid in "${pids[@]}"; do wait "$pid" || rc=$?; done
+    exit "$rc"
+''')
+
+
+def _overlap_geometry(text: str) -> str:
+    """Use idle devices during warm-up. Keep the original low-memory schedule."""
+    calc = text[_unique(text, "calc7(){"):_unique(text, "paired calc7 calc8\n")]
+    text = _once(text, calc, "")
+    text = _once(text, "paired warm7 warm8\n", calc + """warm(){ paired warm7 warm8; }
+independent(){ paired calc7 calc8; }
+early=0
+if (( $(awk '/^MemAvailable:/{print $2}' /proc/meminfo) >= 167772160 )); then
+  early=1
+  paired warm independent
+else
+  warm
+fi
+""")
+    # The depth jobs read both geometry locks. Retry needs pre and a free GPU.
+    text = _once(text, 'priors & prior=$!\npaired calc7 calc8\nwait "$prior"\n', "")
+    retry = text[_unique(text, "  sleep 2\n"):_unique(text, "\n}\nd8(){")]
+    text = _once(text, retry + "\n", "")
+    return _once(text, "paired d7 d8\n", """depth(){ paired d7 d8; }
+shape_job(){ stamp shape bash base/run.sh "$t" shape; }
+mask_job(){ stamp mask bash base/parallel_mask.sh "$t" mask; }
+parallel_priors(){
+  paired shape_job mask_job
+  stamp pre bash base/run.sh "$t" pre
+}
+if (( early )); then
+  paired parallel_priors depth
+else
+  paired priors independent
+  depth
+fi
+""" + retry + "\n")
+
+
 def _after_script(text: str, command: str, devices: list[str], resident: bool) -> str:
     first, second = devices[:2]
     retry = devices[2] if len(devices) > 2 else first
@@ -169,7 +219,8 @@ def _after_script(text: str, command: str, devices: list[str], resident: bool) -
         ('stamp depth18-moge gpu "$g18/depth" ', 0),
         ('stamp depth18-pi3x gpu "$g18/depth" ', 1),
     ):
-        text = _once(text, f"{prefix}{slot} ", f"{prefix}{devices[slot]} ")
+        device = devices[slot + 2] if len(devices) >= 8 else devices[slot]
+        text = _once(text, f"{prefix}{slot} ", f"{prefix}{device} ")
     for slot, group in enumerate(("matches7", "matches8")):
         text = _once(
             text,
@@ -188,7 +239,7 @@ def _after_script(text: str, command: str, devices: list[str], resident: bool) -
             f'stamp {stage} bash {folder}/parallel.sh "$t" {first} {second}\n',
         )
     # Avoid a concurrent peak on hosts staging 1080p tracks in tmpfs.
-    return _once(
+    text = _once(
         text,
         "\npaired match7 match8\n",
         f"""
@@ -200,6 +251,7 @@ else
 fi
 """,
     )
+    return _overlap_geometry(text) if len(devices) >= 8 else text
 
 
 def resume_command(code: Path, trial: str, completed: tuple[str, ...]) -> list[str]:
@@ -270,6 +322,10 @@ def install(code: Path, gpus: str, batch_size: int | None = None) -> dict[str, s
         driver / "lineage/parallel.sh": solve,
         driver / "parallel_after.sh": after,
     }
+    if len(devices) >= 8:
+        files[driver / "base/parallel_mask.sh"] = _mask_script(
+            (driver / "base/run.sh").read_text()
+        )
     if batch_size is not None:
         files.update(_resident_files(driver, devices, batch_size))
     shutil.copyfile(Path(g49_parallel.__file__), queue)

@@ -38,6 +38,33 @@ def test_four_disjoint_pairs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) ->
     } == {"0,1", "2,3", "4,5", "6,7"}
 
 
+def test_front_queue_uses_frozen_frame_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    code = g49_bundle.extract(tmp_path / "out")
+    monkeypatch.chdir(code / g49_bundle.DRIVER)
+    trial = Path("r1")
+    (trial / "round3").mkdir(parents=True)
+    (trial / "round3/seven.json").write_text('{"scenes":{}}')
+    canonical = scheduler.SCENES
+    longest_first = (
+        "spin",
+        "ball",
+        "pan",
+        "box_spin",
+        "pyriamid_spin",
+        "multi_obj",
+        "multi_obj_ball",
+    )
+    assert tuple(scheduler._front_queue(trial, (), 1)) == canonical
+    for slots in (2, 4):
+        assert tuple(scheduler._front_queue(trial, (), slots)) == longest_first
+        resumed = scheduler._front_queue(trial, ("spin", "ball"), slots)
+        assert tuple(resumed) == longest_first[2:]
+    assert not scheduler._front_queue(trial, canonical, 4)
+    assert scheduler.SCENES == canonical
+
+
 def test_no_creation_or_low_memory_launch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -322,6 +349,32 @@ def test_slots_and_fits(stage: str, count: int) -> None:
             assert jobs[0][-2:] == ["7", slot]
             if stage == "proposals":
                 assert jobs[0][-3] == ("g14" if slot.isdecimal() else "g06")
+
+
+def test_match_queue_uses_support_and_preserves_slot_ids(tmp_path: Path) -> None:
+    manifest = tmp_path / "goal19_20261215/rebuild/verified.json"
+    manifest.parent.mkdir(parents=True)
+    rows = [{"index": i, "support": [0] * (i % 3 + 1)} for i in reversed(range(16))]
+    manifest.write_text(json.dumps({"rows": rows}))
+    # Ties follow the original shard order, independent of manifest order.
+    assert list(scheduler._queue(tmp_path, "raw-match")) == ["2", "1", "13", "9", "15"]
+    for stage in ("anchor-match", "match"):
+        assert list(scheduler._queue(tmp_path, stage)) == [
+            str(i) for i in sorted(range(16), key=lambda i: -(i % 3))
+        ]
+    for stage in ("proposals", "anchors"):
+        assert tuple(scheduler._queue(tmp_path, stage)) == scheduler._shards(stage)
+
+
+@pytest.mark.parametrize("stage", scheduler.FITS)
+def test_match_queue_falls_back_on_missing_support(tmp_path: Path, stage: str) -> None:
+    slots = scheduler._shards(stage)
+    assert tuple(scheduler._queue(tmp_path, stage)) == slots
+    manifest = tmp_path / "goal19_20261215/rebuild/verified.json"
+    manifest.parent.mkdir(parents=True)
+    rows = [{"index": int(slot), "support": [0] * i} for i, slot in enumerate(slots)]
+    manifest.write_text(json.dumps({"rows": rows[:-1]}))
+    assert tuple(scheduler._queue(tmp_path, stage)) == slots
 
 
 def test_proposals_use_peak_ram_and_skip_busy_cards(

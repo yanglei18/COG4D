@@ -40,6 +40,23 @@ def _shards(stage: str) -> tuple[str, ...]:
     raise ValueError(f"Unknown stage {stage}")
 
 
+def _queue(trial: Path, stage: str) -> deque[str]:
+    """Prioritize longer tracks without renumbering slots or changing seeds."""
+    slots = _shards(stage)
+    manifest = trial / "goal19_20261215/rebuild/verified.json"
+    if stage in FITS and manifest.is_file():
+        rows = json.loads(manifest.read_bytes()).get("rows", [])
+        counts = {
+            str(row["index"]): len(row["support"])
+            for row in rows
+            if "index" in row and row.get("support") is not None
+        }
+        # A partial manifest cannot reliably rank all jobs in this stage.
+        if counts.keys() >= set(slots):
+            return deque(sorted(slots, key=counts.__getitem__, reverse=True))
+    return deque(slots)
+
+
 def _commands(stage: str, trial: Path, slot: str, gpu: str) -> list[list[str]]:
     if stage == "anchors":
         return [["bash", "raw/anchors.sh", str(trial), gpu, slot]]
@@ -82,7 +99,7 @@ def dispatch(trial: Path, gpus: str, stage: str) -> None:
         for command in _commands(stage, trial, slot, gpu):
             subprocess.run(command, check=True)
 
-    slots = deque(_shards(stage))
+    slots = _queue(trial, stage)
     free = deque(i for pair in _pairs(gpus) for i in pair)
     # Each launch reserves its memory before the model has allocated it.
     # High-resolution SAM 3D mesh decoding can exceed 16 GiB of anonymous
@@ -154,6 +171,18 @@ def _stop(children: list[subprocess.Popen[bytes]]) -> None:
         child.wait()
 
 
+def _front_queue(trial: Path, completed: tuple[str, ...], limit: int) -> deque[str]:
+    pending = [scene for scene in SCENES if scene not in completed]
+    # Use the frozen input counts. The trial's own index can be partial on resume.
+    # Start long sequences early, preserving benchmark order for equal lengths.
+    if 1 < limit < len(pending):
+        index = trial.resolve().parent.parent / "round3/seven.json"
+        if index.is_file():
+            scenes = json.loads(index.read_bytes())["scenes"]
+            pending.sort(key=lambda scene: scenes[scene]["frames"], reverse=True)
+    return deque(pending)
+
+
 def run(trial: Path, gpus: str, jobs: int, completed: tuple[str, ...] = ()) -> int:
     if not trial.is_dir():
         raise ValueError(f"Expected an existing trial directory: {trial}")
@@ -167,7 +196,7 @@ def run(trial: Path, gpus: str, jobs: int, completed: tuple[str, ...] = ()) -> i
     print(
         f"G49-A MemAvailable={initial / GIB:.1f} GiB, slots={max(0, limit)}", flush=True
     )
-    pending = deque(scene for scene in SCENES if scene not in completed)
+    pending = _front_queue(trial, completed, limit)
     idle_retries = 0
     running: dict[subprocess.Popen[bytes], tuple[str, tuple[str, str]]] = {}
     interrupted = 0

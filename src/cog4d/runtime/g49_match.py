@@ -145,6 +145,10 @@ def _devices(primary: str, candidates: str, stack: ExitStack) -> list[str]:
 
 def main() -> None:
     # Import the sidecar before switching to the original program's path.
+    from g49_projection import (  # type: ignore[import-not-found]
+        accelerated_projection,
+        accelerated_rendering,
+    )
     from mast3r_pool import MatcherPool  # type: ignore[import-not-found]
 
     sys.argv = sys.argv[1:]
@@ -152,6 +156,8 @@ def main() -> None:
     sys.path[0] = str(entry.parent)
     from cog4d.backends.mast3r import Mast3RDenseMatcherBackend
     from cog4d.contracts import serialization
+    from cog4d.correspondence import rendering
+    from cog4d.pipeline import correspondence_stage
 
     backend: Any = Mast3RDenseMatcherBackend
     source = Path(inspect.getfile(backend))
@@ -216,7 +222,11 @@ def main() -> None:
     backend._match_request_shards = match
     backend.close = close
     try:
-        with _pair_io():
+        with (
+            _pair_io(),
+            accelerated_projection(correspondence_stage),
+            accelerated_rendering(rendering),
+        ):
             runpy.run_path(str(entry), run_name="__main__")
     finally:
         decoder.get_type_hints = resolve
