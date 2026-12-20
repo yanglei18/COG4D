@@ -15,7 +15,7 @@ RESULTS = ROOT / "results/multi-object/8-gpu"
 RUNTIME_UPDATES = {
     f"cog4d/runtime/{module}.py" for module in
     ("g49", "g49_bundle", "g49_match", "g49_outputs", "g49_parallel", "g49_resume",
-     "g49_scenes", "g49_schedule", "reconstruct")
+     "g49_scenes", "g49_schedule", "multi_object_spec", "reconstruct")
 }
 
 
@@ -28,7 +28,7 @@ def check_bytes(data, expected, name):
     require(hashlib.sha256(data).hexdigest() == expected, f"SHA-256 mismatch: {name}")
 
 
-def verify_sources(wheel):
+def verify_sources(wheel, *, update_runtime_pins=False):
     frozen = json.loads((RESULTS / "run.json").read_bytes())
     for name, expected in frozen["sha256"].items():
         parent = ROOT / "configs/multi-object" if name == "weights.json" else RESULTS
@@ -36,8 +36,15 @@ def verify_sources(wheel):
     files = json.loads((RESULTS / "source.json").read_bytes())["files"]
     # Keep the historical source record immutable. Only these launcher files
     # have separate release pins. Workers and numerical code keep the originals.
-    updates = json.loads((ROOT / "configs/multi-object/runtime-updates.json").read_bytes())
+    pins = ROOT / "configs/multi-object/runtime-updates.json"
+    updates = json.loads(pins.read_bytes())
     require(updates["base"] == frozen["sha256"]["source.json"], "Unexpected source baseline")
+    if update_runtime_pins:
+        require(set(updates["files"]) <= RUNTIME_UPDATES, "Unexpected runtime updates")
+        updates["files"] = {
+            name: hashlib.sha256((ROOT / "src" / name).read_bytes()).hexdigest()
+            for name in sorted(RUNTIME_UPDATES)
+        }
     require(set(updates["files"]) == RUNTIME_UPDATES, "Unexpected runtime updates")
     files.update(updates["files"])
     for name, expected in files.items():
@@ -51,6 +58,7 @@ def verify_sources(wheel):
             for name, expected in files.items():
                 check_bytes(package.read(name), expected, name)
     print(f"Verified {len(files)} package files including {len(RUNTIME_UPDATES)} runtime updates and the frozen worker archive.")
+    return updates
 
 
 def checked_groups(report, folder):
@@ -111,8 +119,27 @@ def verify_scores():
     print(f"Clean install: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
 
 
+def main(wheel=None, *, update_runtime_pins=False):
+    updates = verify_sources(wheel, update_runtime_pins=update_runtime_pins)
+    verify_scores()
+    if update_runtime_pins:
+        # Write only after checking all immutable files and the recorded scores.
+        pins = ROOT / "configs/multi-object/runtime-updates.json"
+        text = json.dumps(updates, indent=2) + "\n"
+        if pins.read_text() != text:
+            temp = pins.with_suffix(".tmp")
+            with temp.open("x") as stream:
+                stream.write(text)
+            temp.replace(pins)
+            print(f"Updated {pins.relative_to(ROOT)}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel", type=Path, help="Also compare wheel payload with the measured run")
-    verify_sources(parser.parse_args().wheel)
-    verify_scores()
+    parser.add_argument(
+        "--update-runtime-pins", action="store_true",
+        help="Update hashes for reviewed launcher changes after verifying frozen inputs and results.",
+    )
+    args = parser.parse_args()
+    main(args.wheel, update_runtime_pins=args.update_runtime_pins)

@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from . import g49_bundle as bundle
 from . import g49_schedule as schedule
-from .g49_parallel import SCENES
+from . import multi_object_spec as spec
 from .g49_scenes import recover_scenes
 
 
@@ -68,7 +68,7 @@ def verify_manifest(
     if changed or current.keys() != saved.keys():
         raise ValueError(f"Resume requires the original run settings: {changed}")
     receipt = _local(
-        (workspace or root) / "multi_object/goal46_20261216/shape/draw.sha256"
+        (workspace or root) / "multi_object" / spec.RENDERER.with_suffix(".sha256")
     )
     if receipt.read_text().strip() != current["renderer"]:
         raise ValueError("Renderer receipt mismatch")
@@ -91,10 +91,10 @@ def verify_predictions(trial: Path) -> list[dict]:
     rows = data["rows"]
     if (
         data["stage"] != "G43+guided_to_fixed_R"
-        or len(rows) != 16
-        or sum(len(row["poses"]) for row in rows) != 1944
-        or len({(row["s"], row["u"]) for row in rows}) != 16
-        or {row["s"] for row in rows} != set(SCENES)
+        or len(rows) != len(spec.MATCH_SLOTS)
+        or sum(len(row["poses"]) for row in rows) != spec.PREDICTED_POSES
+        or len({(row["s"], row["u"]) for row in rows}) != len(rows)
+        or {row["s"] for row in rows} != set(spec.SCENES)
     ):
         raise ValueError(f"Incomplete prediction manifest in {trial}")
     for row in rows:
@@ -102,9 +102,9 @@ def verify_predictions(trial: Path) -> list[dict]:
         if not mesh.is_relative_to(trial) or bundle.digest(mesh) != row["mesh"]:
             raise ValueError(f"Invalid prediction mesh: {mesh}")
     # SG uses the saved static point sets even when all moving meshes are valid.
-    depth = _local(trial / "goal18_20261215/depth")
+    depth = _local(trial / spec.STATIC_DEPTH)
     records = json.loads(_local(depth / "lock.json").read_bytes())["scenes"]
-    for scene in SCENES:
+    for scene in spec.SCENES:
         if bundle.digest(_local(depth / f"{scene}.npz")) != records[scene]["hash"]:
             raise ValueError(f"Invalid static geometry: {scene}")
     return rows
@@ -114,13 +114,13 @@ def _retry_matches(root: Path, trial: Path) -> bool:
     """Keep successful slots for the frozen matcher's own hash checks."""
     if (
         not _local(trial / "steps/bridge.ok").is_file()
-        or (trial / "goal43_20261216/lift/inputs.json").exists()
+        or (trial / spec.LIFT_INPUTS).exists()
     ):
         return False
     failed = []
     started = False
-    for slot in range(16):
-        stage = _local(trial / ("goal42_20261216" if slot == 10 else "goal41_20261216"))
+    for slot in spec.MATCH_SLOTS:
+        stage = _local(trial / spec.match_stage(slot))
         folder = _local(stage / "match")
         prefix = f"m{slot}a"
         status = _local(folder / f"{prefix}.status")
@@ -157,7 +157,7 @@ def _solve_command(code: Path, trial: str) -> list[str]:
     # Use the original environment, locks and final checksum. Re-enter after
     # the non-idempotent swap, rechecking all inputs before slot dispatch.
     driver = code / bundle.DRIVER
-    command = schedule.resume_command(code, trial, SCENES)
+    command = schedule.resume_command(code, trial, spec.SCENES)
     solve = (driver / "lineage/parallel.sh").read_text()
     solve = schedule._between(solve, "step setup\n", "step check\n", "")
     after = (driver / "parallel_after.sh").read_text()
@@ -197,7 +197,7 @@ def prediction_command(code: Path, trial: Path) -> list[str] | None:
         return _solve_command(code, trial.name)
     completed = recover_scenes(code, trial, _backup(code.parent, trial.name))
     print(
-        f"{trial.name}: reusing {len(completed)} of {len(SCENES)} RGB scenes",
+        f"{trial.name}: reusing {len(completed)} of {len(spec.SCENES)} RGB scenes",
         flush=True,
     )
     return schedule.resume_command(code, trial.name, completed)

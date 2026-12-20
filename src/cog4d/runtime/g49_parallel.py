@@ -15,39 +15,28 @@ from contextlib import suppress
 from pathlib import Path
 from types import FrameType
 
-SCENES = (
-    "multi_obj_ball",
-    "ball",
-    "pan",
-    "box_spin",
-    "multi_obj",
-    "pyriamid_spin",
-    "spin",
-)
+if __package__:
+    from . import multi_object_spec as spec
+else:  # Executed directly by the isolated worker interpreter.
+    import multi_object_spec as spec
+
+SCENES = spec.SCENES
+PROPOSALS = spec.PROPOSALS
 GIB = 1 << 30
 # Admission estimates for simultaneous geometry, tracking and completion workers.
 PAIR_BYTES = 48 * GIB
 RESERVE_BYTES = 16 * GIB
-PROPOSALS = (
-    "pan__pan",
-    "multi_obj__book",
-    "multi_obj_ball__book",
-    "box_spin__box",
-    "multi_obj_ball__box",
-    "pyriamid_spin__box",
-    "spin__box",
-)
 FITS = {"raw-match": "raw-fit", "anchor-match": "anchor-fit", "match": "direct"}
 
 
 def _shards(stage: str) -> tuple[str, ...]:
     if stage in ("proposals", "anchors"):
-        batches = tuple(str(i) for i in range(2, 10))
+        batches = spec.PROPOSAL_BATCHES
         return PROPOSALS + batches if stage == "proposals" else batches
     if stage == "raw-match":
-        return ("1", "9", "15", "2", "13")
+        return spec.RAW_MATCH_SLOTS
     if stage in FITS:
-        return tuple(map(str, range(16)))
+        return tuple(map(str, spec.MATCH_SLOTS))
     raise ValueError(f"Unknown stage {stage}")
 
 
@@ -238,7 +227,7 @@ def release_pairs(trial: Path) -> None:
     """Release front-end matches after their last consumer (base poses)."""
     if os.environ.get("COG4D_KEEP_INTERMEDIATES") != "0":
         return
-    if trial.name not in ("r1", "r2", "r3") or trial.is_symlink():
+    if trial.name not in spec.TRIALS or trial.is_symlink():
         raise ValueError("Invalid match workspace")
     trial = trial.resolve(strict=True)
     if not (trial.parent.parent / ".compact").is_file():
@@ -257,7 +246,7 @@ def release_pairs(trial: Path) -> None:
     bases = [trial / "round5/shape/bottle"]
     for scene in SCENES:
         name = scenes[scene]["run"]
-        if not name.startswith(scene + "_") or Path(name).name != name:
+        if name != spec.scene_run(scene):
             raise ValueError(f"Unexpected match folder: {name}")
         bases.append(trial / "round3/runs" / name)
     folders = [
@@ -274,7 +263,7 @@ def release_pairs(trial: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trial", required=True, choices=("r1", "r2", "r3"))
+    parser.add_argument("--trial", required=True, choices=spec.TRIALS)
     parser.add_argument("--gpus", required=True)
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--completed", nargs="+", choices=SCENES, default=())

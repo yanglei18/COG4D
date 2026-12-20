@@ -1,5 +1,6 @@
 """Check launcher generation against disposable copies of the frozen drivers."""
 
+import json
 import shlex
 import subprocess
 import sys
@@ -8,6 +9,48 @@ from pathlib import Path
 import pytest
 
 from cog4d.runtime import g49_bundle, g49_parallel, g49_schedule
+from cog4d.runtime import multi_object_spec as spec
+
+
+def test_queue_matches_frozen_workload(tmp_path: Path) -> None:
+    code = g49_bundle.extract(tmp_path / "out")
+    driver = code / g49_bundle.DRIVER
+    cfg = json.loads((driver / "frozen.json").read_bytes())
+    assert tuple(cfg["repeats"]) == spec.TRIALS
+    assert set(dict(cfg["config"]["seq"])) == set(spec.SCENES)
+    edges = json.loads((driver / "lineage/edges.json").read_bytes())
+    assert [row["slot"] for row in edges] == list(spec.MATCH_SLOTS)
+    for edge in edges:
+        assert Path(edge["matched"]).parts[0] == spec.match_stage(edge["slot"])
+    with pytest.raises(ValueError, match="Unknown match slot"):
+        spec.match_stage(len(edges))
+    bridge = (driver / "bridge/run.sh").read_text()
+    raw_slots = tuple(
+        slot
+        for line in bridge.splitlines() if line.startswith('lane "$')
+        for slot in line.split(">")[0].split()[2:]
+    )
+    assert raw_slots == spec.RAW_MATCH_SLOTS
+
+    # Read the original case table without running a GPU worker.
+    profiles = {}
+    for line in (driver / "raw/start.sh").read_text().splitlines():
+        if ") version=" in line:
+            names, fields = line.strip().split(") ", 1)
+            values = dict(item.split("=") for item in fields.replace(";", " ").split())
+            for scene in names.split("|"):
+                profiles[scene] = (values["tag"], values["version"], values["profile"])
+    assert profiles == spec.PROFILES
+
+    manifest = g49_schedule.install(code, "0,1,2,3,4,5,6,7", 1)
+    staged = driver / "multi_object_spec.py"
+    assert manifest[str(staged.relative_to(code))] == g49_bundle.digest(staged)
+    # Match the sandbox import path. No installed CLI, inherited PYTHONPATH
+    # or repository modules are available to the standalone queue.
+    subprocess.run(
+        [sys.executable, "-ESB", str(driver / "g49_parallel.py"), "--help"],
+        cwd=tmp_path, capture_output=True, check=True,
+    )
 
 
 def test_swapped_pair_preserves_unrelated_arguments(tmp_path: Path) -> None:

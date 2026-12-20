@@ -25,6 +25,8 @@ shared scale and a sequence of poses for each object.
 The launcher extracts the [complete worker snapshot](../docs/multi-object.md#frozen-code-and-worker-compatibility)
 into each new run directory. The smaller [workers](workers) tree contains the
 key source files for reading and the files needed to score saved predictions.
+See the [developer guide](../docs/development.md) to inspect generated scripts,
+test a launcher change or trace an interrupted trial.
 
 The [two repeat runs](../benchmark/README.md) use the same prompts, reference
 frame choices and candidate routes. Both start from RGB with seed 0 and use

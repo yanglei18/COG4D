@@ -13,7 +13,7 @@ from cog4d.runtime import g49
 from cog4d.runtime import g49_bundle as bundle
 from cog4d.runtime import g49_outputs as outputs
 from cog4d.runtime.g49_parallel import SCENES, release_pairs
-from cog4d.runtime.g49_scenes import _profile
+from cog4d.runtime.multi_object_spec import scene_run
 
 
 def _save(path, data):
@@ -27,7 +27,7 @@ def _synthetic(code, trial):
     depth = trial / "goal18_20261215/depth"
     clouds = {}
     for scene, entry in all_scenes.items():
-        entry["run"] = f"{scene}_{_profile(scene)[0]}"
+        entry["run"] = scene_run(scene)
         base = trial / "round3/runs" / entry["run"] / "run"
         bg = "background/unowned_observed_environment.ply"
         background = {"path": bg, "sha256": _save(base / bg, scene)}

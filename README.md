@@ -135,6 +135,8 @@ For a fresh reconstruction with scoring, run
 Compare the scores with our [per-sequence results](results/multi-object/clean-install/README.md).
 The paper used a different set of reference surfaces.
 
+The [developer guide](docs/development.md) explains which code runs and how to test changes offline.
+
 ## License and acknowledgments
 
 COG4D is released under the [MIT License](LICENSE). See [third-party licenses](LICENSES.md) for the models, datasets and dependencies.

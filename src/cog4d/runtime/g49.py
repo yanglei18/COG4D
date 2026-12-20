@@ -12,6 +12,7 @@ from . import g49_bundle as bundle
 from . import g49_outputs as outputs
 from . import g49_resume as resume
 from .g49_metrics import summarize
+from .multi_object_spec import RENDERER, TRIALS
 
 _MODELS = (
     "pi3/model.safetensors",
@@ -27,7 +28,7 @@ _MODELS = (
 def _validate(args: argparse.Namespace) -> None:
     if args.resume and (args.check_only or not args.gpus):
         raise ValueError("--resume requires --gpus and a prediction or evaluation run")
-    if (args.first_trial or 1) + (args.trials or 1) > 4:
+    if (args.first_trial or 1) + (args.trials or 1) - 1 > len(TRIALS):
         raise ValueError("G49-A repeat labels must stay in r1 through r3")
     if args.gpus is not None:
         from .g49_parallel import _pairs
@@ -211,7 +212,7 @@ def _execute(
         "mast3r": bundle.MAST3R,
         "seed": 0,
         "paths": {k: str(v) for k, v in paths.items()},
-        "renderer": bundle.digest(code / "goal46_20261216/shape/draw.so"),
+        "renderer": bundle.digest(code / RENDERER),
         "weights": weights,
         "trials": 0 if args.check_only else args.trials or 1,
         "first_trial": args.first_trial or 1,
@@ -238,9 +239,8 @@ def _execute(
         print("G49-A inputs verified. No predictions or evaluation requested.")
         return 0
     scores: list[Path] = []
-    start = args.first_trial or 1
-    for index in range(start, start + (args.trials or 1)):
-        trial = f"r{index}"
+    start = (args.first_trial or 1) - 1
+    for trial in TRIALS[start : start + (args.trials or 1)]:
         scratch = code / bundle.DRIVER / trial
         predictions = root / "multi_object" / bundle.DRIVER / trial
         if compact and args.resume and predictions.exists():

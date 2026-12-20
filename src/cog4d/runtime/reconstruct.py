@@ -10,6 +10,7 @@ from typing import Any
 from cog4d.input_prep import PreparedInputs, prepare_inputs
 from cog4d.io.artifacts import atomic_write_json
 from cog4d.runtime.end_to_end_cli import _add_prompt_arguments
+from cog4d.runtime.multi_object_spec import TRIAL_NUMBERS
 from cog4d.video_input import decode_video
 
 
@@ -207,7 +208,7 @@ def add_parser(subparsers: Any) -> None:
         "--resources", type=Path, help="reference A resources, only for scoring"
     )
     group.add_argument(
-        "--trials", type=int, choices=(1, 2, 3), help="fresh RGB runs (default 1)"
+        "--trials", type=int, choices=TRIAL_NUMBERS, help="fresh RGB runs (default 1)"
     )
     group.add_argument(
         "--gpus",
@@ -224,7 +225,7 @@ def add_parser(subparsers: Any) -> None:
     group.add_argument(
         "--first-trial",
         type=int,
-        choices=(1, 2, 3),
+        choices=TRIAL_NUMBERS,
         help="first fresh repeat label in a new output directory (default 1)",
     )
     group.add_argument("--resume", action="store_true", help="resume the same Multi-Object run")

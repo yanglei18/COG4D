@@ -6,7 +6,7 @@ import shutil
 from pathlib import Path
 
 from . import g49_bundle as bundle
-from . import g49_parallel
+from . import g49_parallel, multi_object_spec
 
 
 def _unique(text: str, marker: str) -> int:
@@ -239,7 +239,7 @@ def install(code: Path, gpus: str, batch_size: int | None = None) -> dict[str, s
     predict = _once(predict, "for gpu in 0 1;", f"for gpu in {' '.join(devices)};")
     predict = _between(
         predict,
-        "for scene in multi_obj_ball",
+        "for scene in " + " ".join(multi_object_spec.SCENES) + "; do",
         "bash run_after.sh",
         f'{command} --trial "$trial" --jobs {len(pairs)}\n',
     )
@@ -261,6 +261,7 @@ def install(code: Path, gpus: str, batch_size: int | None = None) -> dict[str, s
         "pair() {\n    " + command + ' --trial "$trial" --stage "$1"\n}\n',
     )
     files = {
+        driver / "multi_object_spec.py": Path(multi_object_spec.__file__).read_text(),
         code / "parallel_predict.sh": predict,
         driver / "bridge/parallel.sh": _once(
             bridge, '"$P" -Bu bridge/build.py', '"$P" -Bu bridge/parallel_build.py'

@@ -7,10 +7,9 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from . import g49_bundle as bundle
-from .g49_parallel import SCENES
 from .g49_resume import verify_predictions
+from .multi_object_spec import SCENES, STATIC_DEPTH, TRIALS, scene_run
 
-_DEPTH = Path("goal18_20261215/depth")
 _CAMERA_KEYS = (
     "frame_id",
     "frame_index",
@@ -51,7 +50,7 @@ def _scene(trial: Path, dest: Path, scene: str, entry: dict, frozen: dict) -> di
     if any(entry[k] != frozen[k] for k in ("frames", "input_rgb_hashes", "query_sha")):
         raise ValueError(f"Unexpected inputs for {scene}")
     name = entry["run"]
-    if not name.startswith(scene + "_") or Path(name).name != name:
+    if name != scene_run(scene):
         raise ValueError(f"Invalid scene folder: {name}")
     run = trial / "round3/runs" / name / "run"
     meta = _read(run, "full_run_manifest.json", entry["manifest_hash"])
@@ -117,8 +116,8 @@ def publish(code: Path, trial: Path, target: Path) -> None:
         names = [
             Path("fixed_R.json"),
             Path("predictions.done"),
-            _DEPTH / "lock.json",
-            *(_DEPTH / f"{scene}.npz" for scene in SCENES),
+            STATIC_DEPTH / "lock.json",
+            *(STATIC_DEPTH / f"{scene}.npz" for scene in SCENES),
             *(Path(row["path"]) for row in fixed["rows"]),
         ]
         for name in dict.fromkeys(names):
@@ -159,7 +158,7 @@ def check_workspace(root: Path) -> None:
 def release_trial(root: Path, trial: str) -> None:
     check_workspace(root)
     driver = root / ".work/multi_object" / bundle.DRIVER
-    if trial not in ("r1", "r2", "r3") or driver.resolve() != driver:
+    if trial not in TRIALS or driver.resolve() != driver:
         raise ValueError("Unsafe trial directory")
     for path in (driver / trial, driver / ".g50-npy", driver / ".g50-large"):
         if path.exists():

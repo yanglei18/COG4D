@@ -7,7 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from .g49_bundle import digest
-from .g49_parallel import SCENES
+from .multi_object_spec import PROFILES, SCENES, scene_run
 
 # Worker caches (including sandbox-only DINO links) have no scene data.
 _LATER = {
@@ -20,18 +20,9 @@ _LATER = {
 }
 
 
-def _profile(scene: str) -> tuple[str, str, str]:
-    # Frozen raw/start.sh, before the later geometry worker switches versions.
-    if scene == "multi_obj_ball":
-        return "v1", ".", "full_reproducible_completion"
-    if scene in ("ball", "pan"):
-        return "recover", "recovery_v2", "full_reference_recovery"
-    return "d12", "dense12", "full_low_memory"
-
-
 def _verified(base: Path, scene: str, row: dict, frozen: dict) -> bool:
-    tag, version, profile = _profile(scene)
-    name = f"{scene}_{tag}"
+    profile = PROFILES[scene]
+    name = scene_run(scene)
     # raw/front.py pins RGB and prompts. The archived sequence embeds absolute paths.
     pins = ("signal", "frames", "query_sha", "input_rgb_hashes")
     if row.get("run") != name or any(row.get(k) != frozen[k] for k in pins):
@@ -60,8 +51,8 @@ def _verified(base: Path, scene: str, row: dict, frozen: dict) -> bool:
         "schema_version": "g50_foundation_only",
         "stage": "foundation_only",
         "scene": scene,
-        "version": version,
-        "profile": profile,
+        "version": profile.version,
+        "profile": profile.config,
         "seed": 0,
         "rgb": row["input_rgb_hashes"],
         "foundation_sha": digest(root / "run_manifest.json"),
