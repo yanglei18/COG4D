@@ -79,13 +79,6 @@ In our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we c
 
 ## Quick start
 
-COG4D runs on Linux x86-64 with NVIDIA GPUs, a CUDA 12.x toolkit and
-[bubblewrap](docs/environment.md#host-requirements). We reconstructed all
-**991 frames across seven sequences in about two hours** on eight RTX 3090s.
-Allow [160 GiB of working space](docs/environment.md#storage) in addition to
-the models and dataset. Our [completed run](docs/multi-object.md#runtime)
-kept **8.7 GiB** of results, including the evaluation.
-
 ### Install once
 
 ```bash
