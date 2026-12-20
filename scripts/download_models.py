@@ -1,4 +1,4 @@
-"""Fetch the G49-A files, or verify a local installation without network access."""
+"""Fetch the Multi-Object model weights, or verify a local installation without network access."""
 
 import argparse
 import hashlib
@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 
-MANIFEST = Path(__file__).resolve().parents[1] / "configs/g49-a/weights.json"
+MANIFEST = Path(__file__).resolve().parents[1] / "configs/multi-object/weights.json"
 HUB = {
     "pi3/model.safetensors": ("yyfz233/Pi3", "ae722e7039287d0c8fde9f11f197f804f44b510c", "model.safetensors"),
     "pi3/model_pi3x.safetensors": ("yyfz233/Pi3X", "bb1deea4d7423de5b30691739cb451a3f57dc1d5", "model.safetensors"),

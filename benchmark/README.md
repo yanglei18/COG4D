@@ -1,4 +1,4 @@
-# Multi-Object G49-A
+# Multi-Object benchmark
 
 ## Repeatability on reference A
 

@@ -1,11 +1,11 @@
 # Multi-Object data and Reference A
 
-[COG4D](../README.md) · [G49-A reconstruction](g49-a.md) · [Benchmark](../benchmark/README.md)
+[COG4D](../README.md) · [Multi-Object reconstruction](multi-object.md) · [Benchmark](../benchmark/README.md)
 
 | Goal | What you need |
 | --- | --- |
 | Recompute the eight-GPU result and compare the two earlier runs | Run `python3 scripts/verify_release.py` from the repository root. The score records are included. |
-| Reconstruct all seven sequences | The original camera 1 RGB frames below, plus the [G49-A environment and weights](g49-a.md). |
+| Reconstruct all seven sequences | The original camera 1 RGB frames below, plus the [environment and weights](multi-object.md#prepare-the-inputs). |
 | Score new predictions on Reference A | The prediction files, synchronized depth from cameras 0–3 and the separate [Reference A resources](#reference-a). |
 
 ## Download Multi-Object
@@ -73,8 +73,8 @@ PY
 
 ## Reference A
 
-Reference A is the development reference for G49-A. It differs from the
-reference used for the paper. Download the [public annotations](https://github.com/yanglei18/COG4D/archive/refs/tags/reference-a-v1.tar.gz)
+Reference A is the evaluation set we rebuilt for the Multi-Object release.
+It differs from the reference used in the paper. Download the [public annotations](https://github.com/yanglei18/COG4D/archive/refs/tags/reference-a-v1.tar.gz)
 for research evaluation with the command below. No login is required.
 The separate [4DPM download](#download-multi-object) supplies all RGB and depth images.
 
@@ -114,7 +114,7 @@ shows exactly which fields the authors retained from the original archives.
 Reproducing the benchmark only requires the public download and sensor data.
 
 To score an existing prediction-only run, use the evaluator and compiled
-renderer inside the output directory created by the [runner](g49-a.md#run).
+renderer inside the output directory created by the [runner](multi-object.md#run).
 For example, if the output directory was `$WORK/predictions`, run
 
 ```sh

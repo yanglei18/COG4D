@@ -79,7 +79,7 @@ In our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we c
 
 ## Quick start
 
-We've included the object prompts and settings for all seven **Multi-Object** sequences. On eight RTX 3090s, [reconstructing all 991 frames took about two hours](results/g49-a-8gpu/run.json).
+We've included the object prompts and settings for all seven **Multi-Object** sequences. On eight RTX 3090s, [reconstructing all 991 frames took about two hours](docs/multi-object.md#runtime).
 
 ```bash
 git clone --depth 1 https://github.com/yanglei18/COG4D.git
@@ -95,22 +95,22 @@ cd COG4D
 Once you've set the paths in the guides above, check your setup and run reconstruction.
 
 ```bash
-bash scripts/run_g49_a.sh check "$WORK/preflight"
-bash scripts/run_g49_a.sh predict "$WORK/predictions"
+bash scripts/run_multi_object.sh check "$WORK/preflight"
+bash scripts/run_multi_object.sh predict "$WORK/predictions"
 ```
 
-You'll find the meshes and trajectories under `$WORK/predictions`. The [output guide](docs/g49-a.md#read-the-results) explains how to read them.
+You'll find the meshes and trajectories under `$WORK/predictions`. The [output guide](docs/multi-object.md#read-the-results) explains how to read them.
 
 ### Evaluate on Multi-Object
 
-The [per-sequence results for this release](results/g49-a-public/README.md) use depth from all four cameras and [Reference A](docs/data.md#reference-a), our rebuilt evaluation set.
+The [per-sequence results for this release](docs/multi-object.md#evaluation) use depth from all four cameras and [Reference A](docs/data.md#reference-a), our rebuilt evaluation set.
 
 If you've already run `predict`, [score your predictions directly](docs/data.md#reference-a). To reconstruct and score the dataset in one run, use `evaluate` in place of `predict`.
 
 ```bash
 export REFERENCE_A="$WORK/reference-a-v1"
 python scripts/download_reference.py --resources "$REFERENCE_A"
-bash scripts/run_g49_a.sh evaluate "$WORK/scored"
+bash scripts/run_multi_object.sh evaluate "$WORK/scored"
 ```
 
 You'll find the scores in `$WORK/scored/summary.json`.

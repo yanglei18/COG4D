@@ -1,6 +1,7 @@
 # Reconstruct the seven Multi-Object sequences
 
-G49-A is a dataset-specific research pipeline. The two recorded runs each
+Start with the [Multi-Object guide](../docs/multi-object.md) for the current release.
+The two recorded runs each
 started with camera 1 RGB images, object prompts and fixed selection policies.
 The frontend used Pi3X, SAM 3 and SAM 3D. Later stages used Pi3 estimates,
 MoGe depth, MASt3R matches and the shared-scale trajectory solver. Keep the
@@ -17,8 +18,8 @@ stage versions together when reproducing this setup.
 | Full execution order | [Trial launcher](predict.sh), [geometry, matching and fitting](goal50_20261216/run_after.sh) |
 
 The numbered directories preserve the relative imports and exact stage
-versions used by the experiment. The driver under `goal50_20261216` repeats
-G49-A. Earlier directories contain operators and their pinned pure-Python
+versions used by the experiment. The driver under `goal50_20261216` runs
+the seven sequences. Earlier directories contain operators and their pinned pure-Python
 COG4D wheels. The driver loads them by stage. Do not install them all into
 one environment.
 

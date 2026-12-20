@@ -1,4 +1,4 @@
-# G49-A model files
+# Model weights for Multi-Object
 
 Run from the project root. Use an absolute path for `WEIGHTS` and keep it
 outside the checkout. Allow about 31 GB for model files plus 27 GB for
@@ -38,7 +38,7 @@ a fresh `HF_HUB_CACHE`. For access errors, check the active account with
 `hf auth whoami` and verify both approvals.
 
 The offline command uses only the Python standard library. It exits with
-status 0 for **19/19** matches against [weights.json](../configs/g49-a/weights.json).
+status 0 for **19/19** matches against [weights.json](../configs/multi-object/weights.json).
 This verifies the listed bytes only. It does not test model loading or GPU inference.
 
 ## Manual download map

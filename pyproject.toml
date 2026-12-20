@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cog4d"
 version = "0.1.0"
-description = "COG4D reconstruction and the frozen G49-A Multi-Object profile"
+description = "4D scene reconstruction from RGB video with a Multi-Object evaluation pipeline"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "LICENSES.md"]
@@ -44,7 +44,7 @@ cog4d = ["py.typed", "runtime/g49-a.tar.gz"]
 "share/cog4d/configs/datasets" = ["configs/datasets/*.json"]
 "share/cog4d/configs/evaluation" = ["configs/evaluation/*.yaml"]
 "share/cog4d/configs/reference" = ["configs/reference/*.yaml"]
-"share/cog4d/configs/g49-a" = ["configs/g49-a/*.json"]
+"share/cog4d/configs/g49-a" = ["configs/multi-object/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,4 +1,4 @@
-# G49-A environment
+# Multi-Object environment setup
 
 Use a Linux x86-64 machine with NVIDIA GPUs. The measured run used eight
 RTX 3090s, driver 550.54.14 and Python 3.11. Choose a disk with around
@@ -19,7 +19,7 @@ export BACKENDS="$WORK/backends" WEIGHTS="$WORK/weights"
 mkdir -p "$WORK/envs"
 python3.11 -m venv "$WORK/envs/driver"
 source "$WORK/envs/driver/bin/activate"
-python -m pip install -c configs/g49-a/installed/driver.txt .
+python -m pip install -c configs/multi-object/installed/driver.txt .
 cog4d reconstruct --help
 python scripts/verify_release.py
 ```
@@ -52,7 +52,7 @@ The [setup script](../scripts/setup_backends.py) fetches specific Git revisions
 for Pi3, MoGe, SAM 3, SAM 3D Objects and MASt3R with DUSt3R and CroCo.
 It installs the full DINOv2 repository under `$WEIGHTS/dinov2/repo`.
 It applies [the compatibility patches](../LICENSES.md) to new checkouts and
-verifies the [recorded file hashes](../configs/g49-a/backends.json).
+verifies the [recorded file hashes](../configs/multi-object/backends.json).
 Existing directories are checked in place. Use fresh locations if a local
 checkout has diverged. Keep the trees free of extra checkpoints, local
 scripts and credentials, as workers snapshot the backend sources.
@@ -94,7 +94,7 @@ conda create -y -p "$SAM3D" python=3.11 pip
 
 ### Worker dependencies for both options
 
-The [installed package lists](../configs/g49-a/installed) record the clean
+The [installed package lists](../configs/multi-object/installed) record the clean
 Linux environment, including transitive dependencies. Use them as constraints
 in the order below so PyTorch is available before the extension builds. Some
 packages appear on both official indexes with different versions. The commands
@@ -103,11 +103,11 @@ Use the two named indexes without additional third-party mirrors.
 
 ```bash
 uv pip install --python "$MAIN/bin/python" --index https://download.pytorch.org/whl/cu124 \
-    --index-strategy unsafe-first-match -c configs/g49-a/installed/main.txt \
-    -r configs/g49-a/main.txt pip wheel
+    --index-strategy unsafe-first-match -c configs/multi-object/installed/main.txt \
+    -r configs/multi-object/main.txt pip wheel
 uv pip install --python "$SAM3D/bin/python" --index https://download.pytorch.org/whl/cu121 \
-    --index-strategy unsafe-first-match -c configs/g49-a/installed/sam3d.txt \
-    -r configs/g49-a/sam3d.txt pip wheel torchaudio==2.5.1+cu121
+    --index-strategy unsafe-first-match -c configs/multi-object/installed/sam3d.txt \
+    -r configs/multi-object/sam3d.txt pip wheel torchaudio==2.5.1+cu121
 uv pip install --python "$SAM3D/bin/python" --no-deps \
     'git+https://github.com/microsoft/MoGe.git@a8c37341bc0325ca99b9d57981cc3bb2bd3e255b'
 ```
@@ -131,7 +131,7 @@ export PATH="$CUDA_HOME/bin:$PATH"
 export TORCH_CUDA_ARCH_LIST=8.6 FORCE_CUDA=1
 nvcc --version
 PATH="$SAM3D/bin:$PATH" MAX_JOBS=6 uv pip install --python "$SAM3D/bin/python" \
-    --no-build-isolation -c configs/g49-a/installed/sam3d.txt -r configs/g49-a/extensions.txt
+    --no-build-isolation -c configs/multi-object/installed/sam3d.txt -r configs/multi-object/extensions.txt
 ```
 
 On A100, H100 or H200, [the pinned SAM 3D code](https://github.com/facebookresearch/sam-3d-objects/blob/afdf6a31522d038c44c68a0bb57aa68827380797/sam3d_objects/pipeline/inference_pipeline.py#L11-L21)
@@ -151,7 +151,7 @@ dependency of MoGe. The pipeline imports MoGe utilities only. It never starts
 the optional Gradio app.
 
 Use the [model guide](models.md) and [dataset guide](data.md) next.
-Then run the [G49-A preflight](g49-a.md#run). If `bwrap` reports that
+Then run the [Multi-Object preflight](multi-object.md#run). If `bwrap` reports that
 namespaces are unavailable, use a host where user namespaces are enabled.
 The CLI mounts each prefix at its original absolute path and maps worker
 paths inside the sandbox. No system-wide `/opt` installation is needed.

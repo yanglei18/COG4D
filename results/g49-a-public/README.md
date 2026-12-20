@@ -1,4 +1,4 @@
-# G49-A from a clean installation
+# Multi-Object results from a clean installation
 
 We cloned [the frozen code](https://github.com/yanglei18/COG4D/tree/327efaeda9b4fb34193ceeff9496962c48d1ebf8)
 over HTTPS, built three new Python 3.11.15 environments and extracted the

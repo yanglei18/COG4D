@@ -1,4 +1,4 @@
-"""Prepare standalone G49-A repositories without touching existing checkouts."""
+"""Prepare Multi-Object model repositories without touching existing checkouts."""
 
 import argparse
 import hashlib
@@ -9,7 +9,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PINS = ROOT / "configs/g49-a/backends.json"
+PINS = ROOT / "configs/multi-object/backends.json"
 
 
 def git(folder, *args):

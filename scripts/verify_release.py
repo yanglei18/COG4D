@@ -1,4 +1,4 @@
-"""Verify the frozen source, wheel (optional) and published G49-A score records."""
+"""Verify the frozen source, wheel (optional) and published Multi-Object scores."""
 
 import argparse
 import csv
@@ -27,7 +27,7 @@ def check_bytes(data, expected, name):
 def verify_sources(wheel):
     frozen = json.loads((RESULTS / "run.json").read_bytes())
     for name, expected in frozen["sha256"].items():
-        parent = ROOT / "configs/g49-a" if name == "weights.json" else RESULTS
+        parent = ROOT / "configs/multi-object" if name == "weights.json" else RESULTS
         check_bytes((parent / name).read_bytes(), expected, name)
     files = json.loads((RESULTS / "source.json").read_bytes())["files"]
     for name, expected in files.items():

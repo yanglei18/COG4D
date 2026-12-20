@@ -8,12 +8,12 @@ the COG4D code in the archived Multi-Object workers.
 Third-party code, patches to third-party sources, model files, datasets,
 Reference A and demonstration media retain their respective terms. The
 MIT license for COG4D grants no additional rights to these materials.
-In particular, some dependencies of the full G49-A pipeline restrict
+In particular, some dependencies of the Multi-Object pipeline restrict
 commercial use. Check the terms for every component used in your application.
 
 ## Patches included in this repository
 
-Each patch targets the revision recorded in [backends.json](configs/g49-a/backends.json).
+Each patch targets the revision recorded in [backends.json](configs/multi-object/backends.json).
 The patches only apply to the separate backend checkouts. The corresponding
 upstream license is included with each patch.
 
