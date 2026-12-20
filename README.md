@@ -79,9 +79,12 @@ In our [paper](https://yanglei18.github.io/COG4D-project/assets/COG4D.pdf), we c
 
 ## Quick start
 
-Use a Linux x86-64 machine with NVIDIA GPUs, a CUDA 12.x toolkit and
-[bubblewrap](docs/environment.md#host-requirements). On eight RTX 3090s,
-[reconstructing all 991 frames took about two hours](docs/multi-object.md#runtime).
+COG4D runs on Linux x86-64 with NVIDIA GPUs, a CUDA 12.x toolkit and
+[bubblewrap](docs/environment.md#host-requirements). We reconstructed all
+**991 frames across seven sequences in about two hours** on eight RTX 3090s.
+Allow [160 GiB of working space](docs/environment.md#storage) in addition to
+the models and dataset. Our [completed run](docs/multi-object.md#runtime)
+kept **8.7 GiB** of results, including the evaluation.
 
 ### Install once
 
@@ -112,13 +115,15 @@ bash scripts/run_multi_object.sh check outputs/preflight
 bash scripts/run_multi_object.sh predict outputs/predictions
 ```
 
-Each sequence has a [results folder](docs/multi-object.md#read-the-results)
-with object meshes, trajectories, camera poses and a color point cloud.
-Start each run in a new directory. If interrupted, repeat the command with
-[`--resume`](docs/multi-object.md#resume-an-interrupted-run). For debugging,
-add `--keep-intermediates` when starting the run.
-The launcher uses GPUs 0–7 by default. See [GPU selection](docs/multi-object.md#runtime)
-to use fewer devices.
+Open [each sequence's folder](docs/multi-object.md#read-the-results) to find
+its object meshes, trajectories, camera poses and background point cloud.
+The launcher uses GPUs 0–7 by default. You can [select fewer GPUs](docs/multi-object.md#runtime).
+
+If a run stops, keep the output directory and [resume the same run](docs/multi-object.md#resume-an-interrupted-run).
+
+```bash
+bash scripts/run_multi_object.sh predict outputs/predictions --resume
+```
 
 ### Evaluate on Multi-Object
 
@@ -130,10 +135,10 @@ python scripts/download_reference.py
 bash scripts/run_multi_object.sh score outputs/predictions
 ```
 
-For a fresh reconstruction with scoring, run
-`bash scripts/run_multi_object.sh evaluate outputs/scored`.
-Compare the scores with our [per-sequence results](results/multi-object/clean-install/README.md).
-The paper used a different set of reference surfaces.
+To reconstruct and score in one step, run
+`bash scripts/run_multi_object.sh evaluate outputs/scored`. This also writes
+`outputs/scored/summary.json` for comparison with our [per-sequence results](docs/multi-object.md#evaluation).
+The release uses rebuilt reference surfaces, so the scores differ from the paper table above.
 
 The [developer guide](docs/development.md) explains which code runs and how to test changes offline.
 

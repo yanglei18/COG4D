@@ -1,0 +1,22 @@
+{
+  "commit": "9702cf2ddc05f36ff4b9bbe5662936a4aa6bbfc8",
+  "tree": "4b3cf7ee5af9230de6e22848b56d6dd91e46fe91",
+  "hardware": "8 x NVIDIA GeForce RTX 3090",
+  "command": "bash scripts/run_multi_object.sh evaluate outputs/scored",
+  "seed": 0,
+  "mast3r_batch_size": 1,
+  "keep_intermediates": false,
+  "sequences": 7,
+  "rgb_frames": 991,
+  "observations": 1939,
+  "failures": 0,
+  "reconstruction_seconds": 7312.390875816345,
+  "seconds_per_rgb": 7.37880007650489,
+  "wall_seconds_including_checks_and_scoring": 8052.834077596664,
+  "largest_sampled_output_bytes": 134699290624,
+  "final_output_bytes": 9337946112,
+  "sha256": {
+    "rows.json": "759032a03dd6f061dec1a388175f6d610094b33da4455ee9a2d16126a2bf3e86",
+    "summary.json": "bff46ecac61e595b0ccb3ae619d1ce8e491e61a1caf2b3e7b6a14d9f1b93ac03"
+  }
+}

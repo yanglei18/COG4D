@@ -118,6 +118,15 @@ def verify_scores():
     oa, visible, sg = public["ALL", "ALL"][4::3]
     print(f"Clean install: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
 
+    folder = RESULTS.parent / "compact"
+    record = (folder / "run.json").read_bytes()
+    check_bytes(record, "1d4eb8bc34e931b0408671ad618708f15e1aa5c864aba702b2e0b6e4ddd66b1f", "compact/run.json")
+    for name, digest in json.loads(record)["sha256"].items():
+        check_bytes((folder / name).read_bytes(), digest, name)
+    compact = checked_groups(report, folder)
+    oa, visible, sg = compact["ALL", "ALL"][4::3]
+    print(f"Compact run: Full OA {oa:.5f}   Diagnostic OA {visible:.5f}   SG {sg:.5f}")
+
 
 def main(wheel=None, *, update_runtime_pins=False):
     updates = verify_sources(wheel, update_runtime_pins=update_runtime_pins)

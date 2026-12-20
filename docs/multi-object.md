@@ -81,8 +81,23 @@ and `.interrupted/` under the run directory if a recovery was needed.
 
 ### Runtime
 
-On eight dedicated RTX 3090s, reconstruction took about two hours for 991
-frames across seven sequences. See the [stage timings](../results/multi-object/8-gpu/run.json).
+We ran all seven sequences from camera 1 RGB on eight RTX 3090s with seed 0
+and a MASt3R batch size of 1. The [measured version](https://github.com/yanglei18/COG4D/tree/9702cf2ddc05f36ff4b9bbe5662936a4aa6bbfc8)
+used the default output settings.
+
+| Measurement | Result |
+| --- | ---: |
+| Reconstruction, 991 RGB frames | 2 h 01 min 52 s |
+| Full run including checks and scoring | 2 h 14 min 13 s |
+| Largest sampled output directory during the run | 125.4 GiB |
+| Output directory after scoring and cleanup | 8.7 GiB |
+
+Reconstruction time runs from the first RGB job to the final prediction.
+The [run record](../results/multi-object/compact/run.json) gives 7.38 seconds
+per frame averaged over the full dataset. The [earlier eight-GPU run](../results/multi-object/8-gpu/run.json)
+took 1 h 59 min 29 s. The compact run took 2.0% longer and kept the files
+needed to inspect and rescore the predictions.
+
 The launcher uses GPUs 0–7 by default. To select other devices, pass
 distinct single-digit GPU IDs in pairs. For example, to use four GPUs, run
 
@@ -143,13 +158,26 @@ both input hashes, retains the original mesh and records the decision in
 
 ### Evaluation
 
-The [per-sequence scores](../results/multi-object/clean-install/README.md)
-cover 15 tracks and 1,939 object-frame observations. Compare full-surface OA
-and visibility-filtered OA separately. Both use 1 cm. SG uses 3 cm.
-The [dedicated eight-GPU run](../results/multi-object/8-gpu/summary.json)
-scored 0.82084, 0.89825 and 0.90232 respectively. Both runs use the
-[evaluation data](data.md#evaluation-data) rebuilt for this release.
+Use this table to compare your run on the [release evaluation data](data.md#evaluation-data).
+The [eight-GPU run above](../results/multi-object/compact/summary.json) scored all
+1,939 object-frame observations across 15 tracks, with no failures.
 The paper used different reference surfaces.
+
+| Sequence | Object-frames | Full OA @ 1 cm | Diagnostic OA @ 1 cm | SG @ 3 cm |
+| --- | ---: | ---: | ---: | ---: |
+| ball | 151 | 0.85734 | 0.89219 | 0.96924 |
+| box_spin | 151 | 0.91813 | 0.96215 | 0.95786 |
+| multi_obj | 359 | 0.79567 | 0.90759 | 0.88218 |
+| multi_obj_ball | 360 | 0.85092 | 0.89215 | 0.95304 |
+| pan | 302 | 0.67206 | 0.79642 | 0.74620 |
+| pyriamid_spin | 300 | 0.80315 | 0.87903 | 0.94910 |
+| spin | 316 | 0.85604 | 0.95957 | 0.87555 |
+| **Macro-average** | **1,939** | **0.82190** | **0.89844** | **0.90474** |
+
+All three columns report F-scores. Full OA measures the entire reference surface.
+Diagnostic OA uses a stronger alignment and filters by visibility. SG evaluates
+the objects in the scene. See the [earlier eight-GPU results](../results/multi-object/8-gpu/summary.json)
+and [clean installation results](../results/multi-object/clean-install/README.md) for comparison.
 
 ### Verify the saved measurements
 
@@ -160,7 +188,7 @@ python scripts/verify_release.py
 This checks the [original package inventory](../results/multi-object/8-gpu/source.json)
 with [separate pins for the updated launcher](../configs/multi-object/runtime-updates.json),
 the worker archive and all 1,939 object-frame IDs. It recomputes F-scores from
-[precision and recall](../results/multi-object/8-gpu/rows.json) and checks
+[precision and recall](../results/multi-object/compact/rows.json) and checks
 207 comparisons with [two earlier runs](../benchmark/README.md).
 To compare the code in a local build as well, add `--wheel /path/to/cog4d.whl`.
 
